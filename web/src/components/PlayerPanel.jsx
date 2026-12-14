@@ -122,9 +122,9 @@ function Bar({ value, max, className }) {
   const inside = h >= 1.5
   return (
     <>
-      {!inside && <span className="mb-0.5 text-center font-display text-sm font-bold tabular text-muted">{Math.round(value)}</span>}
+      {!inside && <span className="mb-0.5 text-center font-display text-xs font-semibold tabular text-muted">{Math.round(value)}</span>}
       <div className={`flex w-full items-end justify-center rounded-t-sm pb-1 ${className}`} style={{ height: `${h}rem` }}>
-        {inside && <span className="font-display text-sm font-bold leading-none tabular">{Math.round(value)}</span>}
+        {inside && <span className="font-display text-xs font-semibold leading-none tabular">{Math.round(value)}</span>}
       </div>
     </>
   )
