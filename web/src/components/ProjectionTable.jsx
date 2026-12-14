@@ -65,7 +65,7 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
             <tr className="border-b-2 border-ink text-left">
               <th className="w-8 py-2 pr-2 text-right font-semibold">#</th>
               <th className="py-2 pr-3 font-semibold">Player</th>
-              {week && <Th sort={sort} onSort={sortBy} k="games" className="w-16">Games</Th>}
+              {week && <Th sort={sort} onSort={sortBy} k="games" align="text-center" className="w-16">Games</Th>}
               <Th sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">{week ? 'Lock-In points' : 'Projected points'}</Th>
               {STAT_COLS.map(([k, label]) => <Th key={k} sort={sort} onSort={sortBy} k={k} className="hidden lg:table-cell">{label}</Th>)}
               {hasSleeper && <Th sort={sort} onSort={sortBy} k="edge" className="hidden md:table-cell">vs Sleeper</Th>}
@@ -117,7 +117,7 @@ function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
           </span>
         </button>
       </td>
-      {week && <td className="px-1.5 text-right">{r.games}</td>}
+      {week && <td className="px-1.5 text-center">{r.games}</td>}
       <td className="px-1.5">
         {r.out ? <span className="block w-10 text-right font-semibold text-leather">Out</span> : <div className="flex items-center gap-3">
           <span className="w-10 text-right">
@@ -163,10 +163,10 @@ function Chips({ label, options, value, onChange }) {
   )
 }
 
-function Th({ k, sort, onSort, children, className = '' }) {
+function Th({ k, sort, onSort, children, align = 'text-right', className = '' }) {
   return (
     <th aria-sort={sort.key === k ? (sort.dir < 0 ? 'descending' : 'ascending') : undefined} className={`px-1.5 font-semibold ${className}`}>
-      <button onClick={() => onSort(k)} className={`w-full text-right ${sort.key === k ? 'text-lane' : ''}`}>
+      <button onClick={() => onSort(k)} className={`w-full ${align} ${sort.key === k ? 'text-lane' : ''}`}>
         {children}{sort.key === k ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}
       </button>
     </th>
