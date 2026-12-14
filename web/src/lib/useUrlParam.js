@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 
-/** One query-string value, synced with history so links and the back button work. */
 export function useUrlParam(name) {
   const read = useCallback(() => new URLSearchParams(window.location.search).get(name), [name])
   const [value, setValue] = useState(read)

@@ -1,10 +1,3 @@
-"""Projection model: fantasy points = projected minutes x projected fantasy points per minute.
-
-Two LightGBM models trained on pre-game features only:
-  * minutes model      -> expected minutes, given the player suits up
-  * per-minute model   -> expected fantasy points per minute (weighted by minutes)
-A direct fantasy-points model is blended in; the blend weight is chosen in the backtest.
-"""
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
@@ -33,7 +26,7 @@ def trainable(df):
 
 class Projector:
     def __init__(self, blend=0.5):
-        self.blend = blend  # weight on the structural (minutes x rate) model
+        self.blend = blend
 
     def fit(self, df):
         tr = trainable(df)

@@ -2,7 +2,6 @@ name: Update projections
 
 on:
   schedule:
-    # Every 3 hours (UTC). Late injury news: press "Refresh" on the site, or "Run workflow" here.
     - cron: "15 */3 * * *"
   workflow_dispatch:
 
@@ -28,8 +27,6 @@ jobs:
 
       - run: pip install -r requirements.txt
 
-      # Past weeks of box scores never change; keep them between runs so only
-      # the current week is downloaded.
       - uses: actions/cache@v4
         with:
           path: model/data

@@ -19,5 +19,4 @@ export const ago = (ts) => {
   return `${Math.round(min / 60)} h ago`
 }
 
-// Sleeper injury codes, spelled out.
 export const INJURY = { Out: 'Out', DTD: 'Day-to-day', Questionable: 'Questionable', Doubtful: 'Doubtful', GTD: 'Game-time decision', Probable: 'Probable', IR: 'IR', Sus: 'Suspended' }

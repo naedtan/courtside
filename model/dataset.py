@@ -1,4 +1,3 @@
-"""Turn the raw Sleeper JSON into one tidy player-game table."""
 import json
 from pathlib import Path
 
@@ -41,7 +40,6 @@ def _load_rows(season, kind):
             }
             for c in STAT_COLS:
                 rec[c] = s.get(c)
-            # minutes: 'sp' (seconds played) exists in every season, 'min' only in some
             if s.get("sp") is not None:
                 rec["min"] = s["sp"] / 60.0
             if kind == "proj":
@@ -56,7 +54,6 @@ def _load_rows(season, kind):
 
 
 def load_games(seasons=(2025, 2026)):
-    """One row per player per team game, DNPs included (min == 0, played == 0)."""
     frames = []
     for season in seasons:
         g = _load_rows(season, "stats")

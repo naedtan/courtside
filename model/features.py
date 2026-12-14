@@ -1,21 +1,18 @@
-"""Pre-game features. Every feature for a game uses only games strictly before it."""
 import numpy as np
 import pandas as pd
 
 from scoring import RATE_STATS, EVENT_STATS, SLEEPER_DEFAULT, fantasy_points
 
-PRIOR_MIN = 250.0       # minutes of "prior" evidence a rate estimate starts with (shrinkage strength)
-RATE_HALFLIFE = 12      # games; recency weighting for per-minute rates
-EVENT_PRIOR_GAMES = 10  # shrinkage for dd / td / 40-pt bonus rates
+PRIOR_MIN = 250.0
+RATE_HALFLIFE = 12
+EVENT_PRIOR_GAMES = 10
 
 
 def _ewm_prev(s: pd.Series, halflife, by):
-    """EWM mean of previous values within group (shifted, so no leakage). NaNs are skipped."""
     return s.groupby(by).transform(lambda x: x.shift(1).ewm(halflife=halflife, ignore_na=True).mean())
 
 
 def _ewm_sum_prev(s, halflife, by):
-    """Exponentially-decayed running sum of previous values within group."""
     alpha = 1 - 0.5 ** (1 / halflife)
 
     def f(x):
@@ -34,9 +31,8 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
     df["fp"] = fantasy_points(df, weights)
     pid = df["player_id"]
     played = df["played"] == 1
-    mins_p = df["min"].where(played)  # NaN on DNP rows so averages are "when he plays"
+    mins_p = df["min"].where(played)
 
-    # ---------------- availability / role ----------------
     df["date_prev"] = df.groupby("player_id")["date"].shift(1)
     df["days_rest"] = (df["date"] - df["date_prev"]).dt.days.clip(upper=10).fillna(10)
     df["b2b"] = (df["days_rest"] == 1).astype(int)
@@ -52,13 +48,11 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
     df["start_ewm"] = _ewm_prev(df["started"].where(played), 3, pid)
     df["start_last"] = df.groupby("player_id")["started"].transform(lambda x: x.shift(1))
 
-    # ---------------- per-minute rates with shrinkage ----------------
     pos = df["pos"].fillna("F")
     lg = df[played].groupby(df.loc[played, "pos"].fillna("F"))
     wmin = _ewm_sum_prev(mins_p, RATE_HALFLIFE, pid)
     for k in RATE_STATS + ["fga", "fta"]:
         prior_rate = pos.map(lg[k].sum() / lg["min"].sum())
-        # last season's rate for the player where we have it is a better prior than position average
         last = (df[played & (df.season == df.season.min())].groupby("player_id")[[k, "min"]].sum())
         last_rate = (last[k] / last["min"]).where(last["min"] >= 300)
         prior = df["player_id"].map(last_rate).where(df.season > df.season.min()).fillna(prior_rate)
@@ -73,7 +67,6 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
         n = _ewm_sum_prev(played.astype(float).where(played), 20, pid)
         df[f"p_{k}"] = (s + base * EVENT_PRIOR_GAMES) / (n + EVENT_PRIOR_GAMES)
 
-    # raw recent fantasy production (for the direct model)
     for hl in (3, 10):
         df[f"fp_ewm{hl}"] = _ewm_prev(df["fp"].where(played), hl, pid)
     df["fpm_ewm10"] = _ewm_prev((df["fp"] / df["min"]).where(played & (df["min"] >= 5)), 10, pid)
@@ -83,8 +76,6 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
 
 
 def _team_context(df):
-    # ---- teammates who are out: minutes and usage that must be redistributed ----
-    # A teammate counts as "out" if he did not play this game but averaged real minutes recently.
     df["exp_min"] = df["min_ewm5"].fillna(0) * (df["played_last"] > 0) + df["min_ewm15"].fillna(0) * (df["played_last"] == 0)
     rot = (df["min_ewm15"].fillna(0) >= 12) & (df["dnp_rate_10"].fillna(1) < 0.7)
     df["_out_min"] = np.where(rot & (df.played == 0), df["min_ewm15"].fillna(0), 0.0)
@@ -95,10 +86,9 @@ def _team_context(df):
     df["team_out_min"] = g["_out_min"].transform("sum")
     df["team_out_use"] = g["_out_use"].transform("sum")
     df["team_out_starters"] = g["_out_start"].transform("sum")
-    df["team_exp_min"] = g["_on_min"].transform("sum")  # >240 means crowded rotation, <240 means minutes to hand out
+    df["team_exp_min"] = g["_on_min"].transform("sum")
     df["min_share_proj"] = df["exp_min"] / df["team_exp_min"].replace(0, np.nan) * 240
 
-    # ---- team / opponent strength from completed games (ewm over earlier games only) ----
     tg = (df[df.played == 1].groupby(["game_id", "date", "team", "opp"], as_index=False)
           .agg(team_pts=("team_pts", "first"), opp_pts=("opp_pts", "first"), team_fp=("fp", "sum")))
     tg = tg.sort_values("date")
@@ -110,7 +100,6 @@ def _team_context(df):
         tg[f"{c}_ewm"] = tg.groupby("team")[c].transform(lambda x: x.ewm(halflife=10).mean())
     tg["lg_allowed"] = tg["fp_allowed"].expanding().mean()
     tg["def_factor"] = tg["fp_allowed_ewm"] / tg["lg_allowed"]
-    # as-of join: each row sees the team's numbers from games strictly before its date
     team = tg[["date", "team", "diff_ewm", "total_ewm", "def_factor"]].sort_values("date")
     df = df.sort_values("date")
     df = pd.merge_asof(df, team.rename(columns={"diff_ewm": "team_diff", "total_ewm": "team_total"})

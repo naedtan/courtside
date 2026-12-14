@@ -1,8 +1,3 @@
-"""Fantasy scoring. Defaults match Sleeper's standard NBA points league
-(verified exactly against Sleeper's `pts_std` on every 2026-27 box score).
-
-Load your own league's settings with `from_sleeper_league(league_id)`.
-"""
 import requests
 
 SLEEPER_DEFAULT = {
@@ -10,9 +5,7 @@ SLEEPER_DEFAULT = {
     "dd": 1.0, "td": 2.0, "bonus_pt_40p": 2.0, "bonus_pt_50p": 2.0,
 }
 
-# stats the model projects per minute (counting stats)
 RATE_STATS = ["pts", "reb", "ast", "stl", "blk", "to", "tpm"]
-# stats the model projects as per-game probabilities
 EVENT_STATS = ["dd", "td", "bonus_pt_40p", "bonus_pt_50p"]
 
 
@@ -22,7 +15,6 @@ def from_sleeper_league(league_id: str) -> dict:
 
 
 def fantasy_points(row, weights=SLEEPER_DEFAULT):
-    """row: mapping of stat -> value (dict or pandas Series/DataFrame)."""
     total = 0
     for k, w in weights.items():
         if k in row:
