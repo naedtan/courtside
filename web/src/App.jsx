@@ -6,7 +6,8 @@ import { dayName } from './lib/format'
 import Header from './components/Header'
 import SlateTable from './components/SlateTable'
 import PlayerPanel from './components/PlayerPanel'
-import ScoringInfo from './components/ScoringInfo'
+import LeagueDialog from './components/LeagueDialog'
+import { gamePoints, rescore, useLeague } from './lib/league'
 import { Notice } from './components/States'
 
 export default function App() {
@@ -21,7 +22,17 @@ export default function App() {
   const date = projectedDays.some((d) => d.date === dateParam) ? dateParam : projectedDays.find((d) => d.date >= m.today)?.date
   const slate = useSlate(date, m?.generated_at)
   const players = usePlayers(m?.generated_at)
-  const rows = useMemo(() => slate.data?.rows || [], [slate.data])
+  const [league, setLeague] = useLeague()
+  const base = m?.scoring.weights
+  const weights = league?.weights || base
+  const rows = useMemo(
+    () => (slate.data?.rows || []).map((r) => (league ? rescore(r, base, weights) : r)),
+    [slate.data, league, base, weights],
+  )
+  const history = useMemo(() => {
+    const h = players.data?.[playerId]
+    return h && weights ? { ...h, games: h.games.map((g) => ({ ...g, fpts: gamePoints(g, weights) })) } : h
+  }, [players.data, playerId, weights])
 
   useEffect(() => {
     document.title = date && m ? `${dayName(date, m.today)}'s slate | Courtside` : 'Courtside'
@@ -35,6 +46,7 @@ export default function App() {
         date={date}
         onDate={(d) => { setDateParam(d); setPlayerId(null) }}
         onOpenScoring={() => setScoringOpen(true)}
+        scoringName={league?.name || m?.scoring.name}
         refresh={refresh}
         onRefresh={startRefresh}
       />
@@ -57,11 +69,18 @@ export default function App() {
         <PlayerPanel
           id={playerId}
           projection={rows.find((r) => r.player_id === playerId)}
-          history={players.data?.[playerId]}
+          history={history}
           onClose={() => setPlayerId(null)}
         />
       )}
-      <ScoringInfo open={scoringOpen} onClose={() => setScoringOpen(false)} scoring={m?.scoring} />
+      <LeagueDialog
+        open={scoringOpen}
+        onClose={() => setScoringOpen(false)}
+        season={m?.season}
+        league={league}
+        onChoose={setLeague}
+        baseScoring={m?.scoring}
+      />
     </div>
   )
 }

@@ -4,6 +4,7 @@ Fantasy projections for your Sleeper points league, on one screen.
 
 - **Slate:** every player in the day's games, ranked by projected fantasy points, with a likely range (10th to 90th percentile) and Sleeper's own projection for comparison. Filter by game, position or name; sort by any stat.
 - **Player:** the projection by stat, and the last 10 games against it.
+- **Your league:** type your Sleeper username, pick a league, and projections and past games are rescored for it. The browser remembers it.
 - **Refresh:** a button that re-runs the model, for late injury news.
 
 ## How it works
@@ -24,7 +25,7 @@ web/api/refresh.js             Vercel function behind the Refresh button: starts
 
 ## Setup (once)
 
-1. **Scoring:** in GitHub, open Settings, then Secrets and variables, then Actions, then Variables, and add `SLEEPER_LEAGUE_ID` with your league's ID (the number in sleeper.com/leagues/...). Without it, Sleeper's default scoring is used.
+1. **Default scoring (optional):** the model runs with Sleeper's default scoring. To make your league the default for everyone, add a GitHub Actions variable `SLEEPER_LEAGUE_ID` (Settings, Secrets and variables, Actions, Variables). Anyone can still pick their own league on the site.
 2. **Vercel:** import the repo at vercel.com/new, set **Root Directory** to `web` (the framework is detected as Vite), and deploy.
 3. **Refresh button:** create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for this repo only, with **Actions: Read and write**. In Vercel, add the environment variables `GITHUB_TOKEN` (that token) and `GITHUB_REPO` (`naedtan/courtside`), then redeploy.
 
