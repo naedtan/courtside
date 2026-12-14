@@ -18,29 +18,27 @@ export function weekRows(dayRows) {
   const byPlayer = new Map()
   for (const rows of dayRows) {
     for (const r of rows) {
-      const p = byPlayer.get(r.player_id) || { first: r, played: [], sat: [], out_games: 0 }
-      if (r.out) {
-        p.out_games += 1
-        p.sat.push(r)
-      } else p.played.push(r)
+      const p = byPlayer.get(r.player_id) || { first: r, played: [], out_games: 0 }
+      if (r.out) p.out_games += 1
+      else p.played.push(r)
       p.injury_status = r.injury_status || p.injury_status
       byPlayer.set(r.player_id, p)
     }
   }
   const r1 = (x) => Math.round(x * 10) / 10
-  return [...byPlayer.values()].map(({ first, played: playing, sat, out_games, injury_status }) => {
-    const games = playing.length
+  return [...byPlayer.values()].map(({ first, played, out_games, injury_status }) => {
+    const games = played.length
     const base = { ...first, game_id: null, games, out_games, injury_status, out: games === 0 }
-    const played = games ? playing : sat
+    if (!games) return { ...base, fpts: 0, floor: 0, ceiling: 0, minutes: 0, stats: {}, sleeper_fpts: null }
     const stats = {}
-    for (const g of played) for (const [k, v] of Object.entries(g.stats || {})) stats[k] = (stats[k] || 0) + v / played.length
+    for (const g of played) for (const [k, v] of Object.entries(g.stats || {})) stats[k] = (stats[k] || 0) + v / games
     const sleeper = played.every((g) => g.sleeper_fpts != null) ? lockInValue(played.map((g) => g.sleeper_fpts)) : null
     return {
       ...base,
       fpts: r1(lockInValue(played.map((g) => g.fpts))),
       floor: r1(Math.max(...played.map((g) => g.floor))),
       ceiling: r1(Math.max(...played.map((g) => g.ceiling))),
-      minutes: r1(played.reduce((s, g) => s + g.minutes, 0) / played.length),
+      minutes: r1(played.reduce((s, g) => s + g.minutes, 0) / games),
       stats,
       sleeper_fpts: sleeper == null ? null : r1(sleeper),
     }
