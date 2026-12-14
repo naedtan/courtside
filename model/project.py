@@ -79,7 +79,10 @@ class SlateProjector:
         slate["out"] = slate.played == 0
         listed = slate.injury_status.notna() | (slate.min_ewm15.fillna(0) >= 12)
         slate = slate[(slate.n_prev_season >= 1) & (~slate.out | listed)].copy()
-        slate.loc[slate.out, ["min_hat", "fp_hat", "sleeper_fp"]] = 0.0
+        idx = slate.out
+        slate.loc[idx, "min_hat"] = slate.loc[idx, "min_ewm15"].fillna(0.0)
+        slate.loc[idx, "fp_hat"] = slate.loc[idx, "fp_ewm10"].fillna(0.0)
+        slate.loc[idx, "sleeper_fp"] = np.nan
         cols = ["out", "name", "team", "opp", "pos", "positions", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct",
                 "sleeper_fp", "sleeper_min", "team_out_min", "player_id", "game_id", *[f"sl_{k}" for k in RATE_STATS]]
         return slate[cols].sort_values("fp_hat", ascending=False)
@@ -87,20 +90,13 @@ class SlateProjector:
     def rows(self, date: str) -> list[dict]:
         out = []
         for r in self.frame(date).itertuples():
-            if r.out:
-                out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
-                            "game_id": r.game_id, "pos": r.pos, "positions": r.positions, "home": bool(r.home == 1), "out": True,
-                            "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
-                            "sleeper_fpts": None, "sleeper_stats": None, "minutes": 0.0, "stats": {},
-                            "fpts": 0.0, "floor": 0.0, "ceiling": 0.0})
-                continue
             sd = 0.13 * r.fp_hat + 4.3
             stats = {}
             if r.player_id in self.last_rates.index:
                 lr = self.last_rates.loc[r.player_id]
                 stats = {k: round(float(lr[f"r_{k}"] * r.min_hat), 2) for k in RATE_STATS}
             out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
-                        "game_id": r.game_id, "pos": r.pos, "positions": r.positions, "home": bool(r.home == 1),
+                        "game_id": r.game_id, "pos": r.pos, "positions": r.positions, "home": bool(r.home == 1), "out": bool(r.out),
                         "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
                         "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
                         "sleeper_stats": {k: round(float(getattr(r, f"sl_{k}")), 2) for k in RATE_STATS}
