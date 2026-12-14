@@ -81,8 +81,8 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
         )}
       </div>
       <p className="mt-4 max-w-2xl text-sm text-muted">
-        The bar runs from a bad night (10th percentile) to a great one (90th). The orange mark is the projection, the
-        hollow mark is Sleeper&apos;s own projection, shown when your league uses the site&apos;s default scoring.
+        The bar runs from a bad night (10th percentile) to a great one (90th). The orange mark is our projection. The
+        purple ring, and the small purple number under ours, is Sleeper&apos;s projection under your league&apos;s scoring.
       </p>
     </section>
   )
@@ -110,11 +110,16 @@ function Row({ r, max, hasSleeper, selected, onSelect }) {
       </td>
       <td className="px-1.5">
         <div className="flex items-center gap-3">
-          <span className="w-10 text-right font-display text-xl font-bold">{one(r.fpts)}</span>
+          <span className="w-10 text-right">
+            <span className="block font-display text-xl font-bold leading-tight">{one(r.fpts)}</span>
+            {r.sleeper_fpts != null && (
+              <span className="block text-[11px] font-semibold leading-none text-sleeper" title="Sleeper's projection">{one(r.sleeper_fpts)}</span>
+            )}
+          </span>
           <div className="relative h-5 flex-1" title={`Range ${one(r.floor)} to ${one(r.ceiling)}`}>
             <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-lane/25" style={{ left: pct(r.floor), width: `calc(${pct(r.ceiling)} - ${pct(r.floor)})` }} />
             {r.sleeper_fpts != null && (
-              <div className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink/50 bg-chalk" style={{ left: pct(r.sleeper_fpts) }} />
+              <div className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-sleeper bg-chalk" style={{ left: pct(r.sleeper_fpts) }} />
             )}
             <div className="absolute top-0 h-5 w-[3px] -translate-x-1/2 rounded-sm bg-leather" style={{ left: pct(r.fpts) }} />
           </div>

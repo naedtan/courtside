@@ -7,6 +7,12 @@ import { INJURY, one } from '../lib/format'
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
+// Tip-off in the viewer's own time zone. Columns are US game days, so where you are a game may
+// tip off the next morning; the hover title has the full day.
+const tip = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  .replace(/\s?([AP])M/i, (_, x) => x.toLowerCase())
+const tipTitle = (iso) => `Tip-off ${new Date(iso).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`
+
 export default function MatchupView({ meta, weeks, league, base, weights, onSignIn }) {
   const [weekIdx, setWeekIdx] = useState(0)
   const week = weeks?.[weekIdx]
@@ -70,7 +76,7 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
         {lockIn
           ? 'Each player is worth what you can expect if you lock a finished game only when it beats what is still to come. Lock or pass shows that call for the latest game.'
           : 'Each player is worth their finished games plus the projections for games left.'}{' '}
-        Days past the projection window use the season average (shown in italics). Totals count your current starters only; the bench and injured reserve don't add to them.
+        Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Totals count your current starters only; the bench and injured reserve don't add to them.
       </p>
     </section>
   )
@@ -80,9 +86,11 @@ function buildTeam(t, { week, slates, base, weights, lockIn, histories }) {
   const row = (pid, slot) => {
     const h = histories[pid]
     const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn })
-    const injury = Object.values(slates).flatMap((s) => s.rows).find((r) => r.player_id === pid)?.injury_status
+    // Sleeper's current status first, then today's slate, then "Out" if a projected game has them out.
+    const injury = h?.injury
+      || Object.values(slates).flatMap((s) => s.rows).find((r) => r.player_id === pid)?.injury_status
       || (w.cells.some((c) => c?.out) ? 'Out' : null)
-    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, injury, ...w }
+    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, injury, injuryNote: h?.injury_note, ...w }
   }
   // One row per slot in the league's settings, so empty slots show and both sides line up.
   const starters = t.slots.map((slot, i) => {
@@ -169,7 +177,11 @@ function PlayerCell({ r, align = 'left' }) {
           <span className={`block max-w-[130px] truncate font-semibold ${r.slot === 'BN' || r.slot === 'IR' ? '' : 'text-ink'}`}>{r.name}</span>
           <span className="block text-xs text-muted">
             {r.team}
-            {r.injury && <span className="ml-1 font-semibold text-leather">{INJURY[r.injury] || r.injury}</span>}
+            {r.injury && (
+              <span className="ml-1 font-semibold text-leather" title={r.injuryNote || undefined}>
+                {INJURY[r.injury] || r.injury}{r.injuryNote && <span className="font-normal"> ({r.injuryNote})</span>}
+              </span>
+            )}
           </span>
         </span>
       </span>
@@ -292,10 +304,16 @@ function Cell({ c, quiet = false }) {
     <td className="px-0.5 py-1 text-center">
       <span className={`block rounded px-1 py-0.5 ${ring}`}>
         <span className="block text-[10px] font-semibold">{c.opp}</span>
+        {c.time && <span className="block text-[9px] leading-tight text-muted" title={tipTitle(c.time)}>{tip(c.time)}</span>}
         {c.actual != null ? <span className="block font-semibold">{one(c.actual)}</span>
           : c.dnp ? <span className="block text-[11px] text-leather">DNP</span>
             : c.out ? <span className="block text-[11px] font-semibold text-leather">OUT</span>
-              : <span className={`block text-muted ${c.rough ? 'italic' : ''}`}>{one(Math.round(c.proj * 10) / 10)}</span>}
+              : (
+                <>
+                  <span className={`block text-muted ${c.rough ? 'italic' : ''}`}>{one(Math.round(c.proj * 10) / 10)}</span>
+                  {c.sleeper != null && <span className="block text-[10px] font-semibold leading-none text-sleeper" title="Sleeper's projection">{one(c.sleeper)}</span>}
+                </>
+              )}
       </span>
     </td>
   )

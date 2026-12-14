@@ -13,6 +13,7 @@ export default {
         leather: { DEFAULT: '#E8641B', soft: '#FCE6D8' }, // basketball orange, reserved for the line
         miss: '#C8D1DB',
         maple: '#EBD3A8',
+        sleeper: '#7A4FA3', // Sleeper's own projection, kept apart from ours
       },
       fontFamily: {
         display: ['"Saira Condensed"', 'system-ui', 'sans-serif'],

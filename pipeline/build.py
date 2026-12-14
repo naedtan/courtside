@@ -98,6 +98,33 @@ def slate_days(sched: pd.DataFrame, today: str) -> list[dict]:
     return days
 
 
+# ESPN's team codes that differ from Sleeper's.
+ESPN_TEAM = {"GS": "GSW", "NY": "NYK", "SA": "SAS", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS"}
+
+
+def tipoffs(dates: list[str]) -> dict:
+    """Tip-off times (UTC, ISO) keyed by (ET date, home team). Sleeper's schedule has dates only, so
+    times come from ESPN's public scoreboard. Any failure just leaves the times out."""
+    try:
+        r = requests.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+                         params={"dates": f"{dates[0].replace('-', '')}-{dates[-1].replace('-', '')}", "limit": 300},
+                         timeout=30)
+        r.raise_for_status()
+        out = {}
+        for ev in r.json().get("events", []):
+            when = pd.Timestamp(ev["date"])
+            et = when.tz_convert("America/New_York").strftime("%Y-%m-%d")
+            for c in ev["competitions"][0]["competitors"]:
+                if c.get("homeAway") == "home":
+                    code = c["team"]["abbreviation"]
+                    out[(et, ESPN_TEAM.get(code, code))] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+        log(f"Tip-off times for {len(out)} games")
+        return out
+    except Exception as e:  # noqa: BLE001 - times are a nice-to-have
+        log(f"No tip-off times ({e})")
+        return {}
+
+
 def weeks(today: str) -> list[dict]:
     """This Sleeper week and next (Mon-Sun): every team's games, for the matchup view."""
     sched = json.loads((fetch.DATA / str(SEASON) / "schedule.json").read_text())
@@ -110,14 +137,31 @@ def weeks(today: str) -> list[dict]:
         if not games:
             continue
         start = pd.Timestamp(games[0]["date"]) - pd.Timedelta(days=pd.Timestamp(games[0]["date"]).weekday())
+        times = tipoffs([games[0]["date"], games[-1]["date"]])
         teams: dict[str, list] = {}
         for g in games:
+            tip = times.get((g["date"], g["home"]["team"]))
             for side, other, home in (("home", "away", True), ("away", "home", False)):
                 teams.setdefault(g[side]["team"], []).append({
-                    "date": g["date"], "opp": g[other]["team"], "home": home, "status": g["status"],
+                    "date": g["date"], "opp": g[other]["team"], "home": home, "status": g["status"], "time": tip,
                 })
         out.append({"week": w, "dates": [(start + pd.Timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)],
                     "teams": teams})
+    return out
+
+
+def injuries(today: str) -> dict:
+    """Each player's current injury status, from Sleeper's projections for this week."""
+    sched = json.loads((fetch.DATA / str(SEASON) / "schedule.json").read_text())
+    upcoming = [g["week"] for g in sched if g["date"] >= today]
+    path = fetch.DATA / str(SEASON) / f"proj_w{min(upcoming) if upcoming else max(g['week'] for g in sched)}.json"
+    if not path.exists():
+        return {}
+    out = {}
+    for x in json.loads(path.read_text()):
+        p = x.get("player") or {}
+        if p.get("injury_status"):
+            out[str(x["player_id"])] = {"injury": p["injury_status"], "injury_note": p.get("injury_body_part")}
     return out
 
 
@@ -174,7 +218,11 @@ def main() -> None:
         written.append(day["date"])
         log(f"{day['date']}: {len(rows)} players projected in {time.time() - t:.0f}s")
 
-    write("players.json", player_history(load_games(), None, score["weights"]))
+    history = player_history(load_games(), None, score["weights"])
+    for pid, inj in injuries(today).items():
+        if pid in history:
+            history[pid].update(inj)
+    write("players.json", history)
     write("weeks.json", weeks(today))
     write("meta.json", {
         "generated_at": time.time(),
