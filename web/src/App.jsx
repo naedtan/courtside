@@ -55,7 +55,7 @@ export default function App() {
         refresh={refresh}
         onRefresh={startRefresh}
       />
-      <main className="mx-auto max-w-[1280px] px-4 pb-20 pt-6 sm:px-8">
+      <main className={`mx-auto px-4 pb-20 pt-6 sm:px-8 ${tab === 'matchup' ? 'max-w-[1640px]' : 'max-w-[1280px]'}`}>
         {meta.isError ? (
           <Notice title="No projections yet">
             The site hasn&apos;t been given any data. Run the &ldquo;Update projections&rdquo; Action on GitHub, or locally run{' '}

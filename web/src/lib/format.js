@@ -19,4 +19,4 @@ export const ago = (ts) => {
   return `${Math.round(min / 60)} h ago`
 }
 
-export const INJURY = { Out: 'Out', DTD: 'Day-to-day', Questionable: 'Questionable', Doubtful: 'Doubtful', GTD: 'Game-time decision', Probable: 'Probable', IR: 'IR', Sus: 'Suspended' }
+export const INJURY = { Out: 'OUT', DTD: 'DTD', GTD: 'GTD', Questionable: 'Q', Doubtful: 'D', Probable: 'P', IR: 'IR', Sus: 'SUS', Suspended: 'SUS' }

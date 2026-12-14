@@ -60,17 +60,10 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
 
       {opp && <WinBar me={me} opp={opp} chance={chance} />}
 
-      {opp ? (
-        <>
-          <div className="mt-8 hidden xl:block"><SideBySide me={me} opp={opp} week={week} lockIn={lockIn} /></div>
-          <div className="mt-8 grid gap-12 xl:hidden">
-            <TeamTable team={me} week={week} lockIn={lockIn} />
-            <TeamTable team={opp} week={week} lockIn={lockIn} />
-          </div>
-        </>
-      ) : (
-        <div className="mt-8"><TeamTable team={me} week={week} lockIn={lockIn} /><p className="mt-4 text-muted">No opponent this week.</p></div>
-      )}
+      <div className="mt-8 grid gap-6 xl:grid-cols-2">
+        <TeamPanel team={me} week={week} lockIn={lockIn} side="me" />
+        {opp ? <TeamPanel team={opp} week={week} lockIn={lockIn} side="opp" /> : <p className="text-muted">No opponent this week.</p>}
+      </div>
       <p className="mt-6 max-w-3xl text-sm text-muted">
         {lockIn
           ? 'Each player is worth what you can expect if you lock a finished game only when it beats what is still to come. Lock or pass shows that call for the latest game.'
@@ -106,38 +99,26 @@ function WinBar({ me, opp, chance }) {
   )
 }
 
-const GROUP = {
-  start: { row: 'bg-paper', label: 'text-ink' },
-  bench: { row: 'text-muted', label: 'text-muted' },
-  ir: { row: 'bg-leather-soft/50 text-muted', label: 'text-leather' },
+const GROUPS = {
+  start: { row: '', slot: 'text-ink' },
+  bench: { row: 'text-muted', slot: 'text-muted' },
+  ir: { row: 'bg-leather-soft/40 text-muted', slot: 'text-leather' },
 }
 
-function GroupHeader({ group, span, note }) {
-  return (
-    <tr>
-      <th colSpan={span} scope="colgroup"
-        className={`pb-1 pt-5 text-left font-display text-base font-bold ${GROUP[group.key].label} ${group.key !== 'start' ? 'border-t-2 border-dashed border-rule' : ''}`}>
-        {group.label}
-        {note && <span className="ml-2 font-sans text-xs font-normal text-muted">{note}</span>}
-      </th>
-    </tr>
-  )
-}
-
-const benchNote = (key) => (key === 'start' ? null : key === 'bench' ? "Doesn't count toward your total" : "Can't play while here")
+const GROUP_NOTE = { bench: "Bench, doesn't count toward your total", ir: "Injured reserve, can't play while here" }
 
 function DayHeads({ week }) {
   return week.dates.map((d, i) => (
-    <th key={d} className="w-11 text-center font-semibold" title={d}>
-      {DAY[i]}<span className="block text-[10px] font-normal text-muted">{Number(d.slice(8))}</span>
+    <th key={d} className="py-1 text-center font-normal" title={d}>
+      <span className="font-semibold text-ink">{DAY[i]}</span> {Number(d.slice(8))}
     </th>
   ))
 }
 
-function PlayerCell({ r, align = 'left' }) {
-  if (r.empty) return <td className={`py-1.5 text-xs italic text-muted ${align === 'right' ? 'pl-2 text-right' : 'pr-2'}`}>Empty</td>
+function PlayerCell({ r, align = 'left', pad = '' }) {
+  if (r.empty) return <td className={`py-1.5 text-xs italic text-muted ${pad} ${align === 'right' ? 'pl-2 text-right' : 'pr-2'}`}>Empty</td>
   return (
-    <td className={align === 'right' ? 'pl-2' : 'pr-2'}>
+    <td className={`${pad} ${align === 'right' ? 'pl-2' : 'pr-2'}`}>
       <span className={`flex items-center gap-2 py-1 ${align === 'right' ? 'flex-row-reverse text-right' : ''}`}>
         <Headshot id={r.pid} name={r.name} className="h-7 w-7 shrink-0" />
         <span className="min-w-0">
@@ -160,7 +141,7 @@ function WeekCell({ r, lockIn, align = 'right' }) {
   if (r.empty) return <td />
   const starter = r.slot !== 'BN' && r.slot !== 'IR'
   return (
-    <td className={align === 'right' ? 'pr-3 text-right' : 'pl-3 text-left'}>
+    <td className={align === 'right' ? 'pr-2 text-right' : 'pl-2 text-left'}>
       <span className={`font-display text-lg font-bold ${starter ? 'text-ink' : ''}`}>{one(Math.round(r.value * 10) / 10)}</span>
       {lockIn && r.advice && starter && (
         <span className={`block text-[11px] font-semibold ${r.advice === 'Lock' ? 'text-leather' : 'text-muted'}`}>{r.advice}</span>
@@ -176,80 +157,41 @@ function DayCells({ r }) {
   return r.cells.map((c, i) => <Cell key={i} c={c} quiet={quiet} />)
 }
 
-function SideBySide({ me, opp, week, lockIn }) {
-  const span = 19
+function TeamPanel({ team, week, lockIn, side }) {
+  const starters = team.groups.find((g) => g.key === 'start')?.rows || []
+  const locked = starters.reduce((sum, r) => sum + (r.locked ? r.value : 0), 0)
+  const pts = (x) => one(Math.round(x * 10) / 10)
   return (
-    <table className="w-full text-sm tabular">
-      <caption className="sr-only">{me.name} against {opp.name}, by roster slot</caption>
-      <thead>
-        <tr className="text-left">
-          <th colSpan={9} className="pb-2 font-display text-2xl font-bold">
-            {me.name}<span className="block font-sans text-sm font-normal text-muted">Projected {one(me.total.value)}, {one(me.sofar)} scored so far</span>
-          </th>
-          <th />
-          <th colSpan={9} className="pb-2 text-right font-display text-2xl font-bold">
-            {opp.name}<span className="block font-sans text-sm font-normal text-muted">Projected {one(opp.total.value)}, {one(opp.sofar)} scored so far</span>
-          </th>
-        </tr>
-        <tr className="border-b-2 border-ink">
-          <th className="py-2 text-left font-semibold">Player</th>
-          <th className="pr-3 text-right font-semibold">Week</th>
-          <DayHeads week={week} />
-          <th className="w-14 bg-ink/5 text-center font-semibold">Slot</th>
-          <DayHeads week={week} />
-          <th className="pl-3 text-left font-semibold">Week</th>
-          <th className="text-right font-semibold">Player</th>
-        </tr>
-      </thead>
-      {me.groups.map((g) => {
-        const og = opp.groups.find((x) => x.key === g.key)?.rows || []
-        const n = Math.max(g.rows.length, og.length)
-        return (
-          <tbody key={g.key}>
-            {g.key !== 'start' && <GroupHeader group={g} span={span} note={benchNote(g.key)} />}
-            {Array.from({ length: n }, (_, i) => {
-              const a = g.rows[i] || { slot: g.rows[0]?.slot, empty: true }
-              const b = og[i] || { slot: a.slot, empty: true }
-              return (
-                <tr key={i} className={`border-b border-rule ${GROUP[g.key].row}`}>
-                  <PlayerCell r={a} />
-                  <WeekCell r={a} lockIn={lockIn} />
-                  <DayCells r={a} />
-                  <td className={`bg-ink/5 text-center text-xs font-bold ${g.key === 'start' ? 'text-ink' : GROUP[g.key].label}`}>{a.slot}</td>
-                  <DayCells r={b} />
-                  <WeekCell r={b} lockIn={lockIn} align="left" />
-                  <PlayerCell r={b} align="right" />
-                </tr>
-              )
-            })}
-          </tbody>
-        )
-      })}
-    </table>
-  )
-}
-
-function TeamTable({ team, week, lockIn }) {
-  return (
-    <div className="min-w-0">
-      <h2 className="font-display text-2xl font-bold">{team.name}</h2>
-      <p className="text-sm text-muted">Projected {one(team.total.value)}, {one(team.sofar)} scored so far</p>
-      <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm tabular">
+    <section aria-label={team.name} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-paper">
+      <header className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 px-4 py-3 ${side === 'me' ? 'border-lane' : 'border-leather'}`}>
+        <h2 className="font-display text-2xl font-bold">{team.name}</h2>
+        <p className="flex gap-5 text-sm text-muted">
+          <span>{lockIn ? 'Locked' : 'Scored'} <span className="font-display text-lg font-bold text-ink tabular">{pts(lockIn ? locked : team.sofar)}</span></span>
+          <span>Projected <span className={`font-display text-lg font-bold tabular ${side === 'me' ? 'text-lane' : 'text-leather'}`}>{pts(team.total.value)}</span></span>
+        </p>
+      </header>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px] table-fixed text-sm tabular">
+          <colgroup>
+            <col className="w-14" /><col className="w-[150px]" /><col className="w-14" />
+            {Array.from({ length: 7 }, (_, i) => <col key={i} />)}
+          </colgroup>
           <thead>
-            <tr className="border-b-2 border-ink text-left">
-              <th className="py-2 pr-2 font-semibold">Slot</th>
-              <th className="pr-2 font-semibold">Player</th>
-              <th className="pr-3 text-right font-semibold">Week</th>
+            <tr className="border-b border-rule text-[11px] text-muted">
+              <th className="py-1.5 pl-4 text-left font-normal">Slot</th>
+              <th className="text-left font-normal">Player</th>
+              <th className="pr-2 text-right font-normal">Week</th>
               <DayHeads week={week} />
             </tr>
           </thead>
           {team.groups.map((g) => (
-            <tbody key={g.key}>
-              {g.key !== 'start' && <GroupHeader group={g} span={10} note={benchNote(g.key)} />}
+            <tbody key={g.key} className={g.key === 'start' ? '' : 'border-t-2 border-dashed border-rule'}>
+              {GROUP_NOTE[g.key] && (
+                <tr><th colSpan={10} scope="colgroup" className={`px-4 pb-0.5 pt-2 text-left text-[11px] font-semibold ${GROUPS[g.key].slot}`}>{GROUP_NOTE[g.key]}</th></tr>
+              )}
               {g.rows.map((r, i) => (
-                <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule ${GROUP[g.key].row}`}>
-                  <td className={`py-1.5 pr-2 text-xs font-bold ${GROUP[g.key].label}`}>{r.slot}</td>
+                <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
+                  <td className={`py-1.5 pl-4 text-xs font-bold ${GROUPS[g.key].slot}`}>{r.slot}</td>
                   <PlayerCell r={r} />
                   <WeekCell r={r} lockIn={lockIn} />
                   <DayCells r={r} />
@@ -259,7 +201,7 @@ function TeamTable({ team, week, lockIn }) {
           ))}
         </table>
       </div>
-    </div>
+    </section>
   )
 }
 

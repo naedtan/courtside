@@ -3,7 +3,7 @@ import { ago, dayName } from '../lib/format'
 export default function Header({ meta, days, date, onDate, tab, onTab, onOpenScoring, scoringName, refresh, onRefresh }) {
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-chalk/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
+      <div className={`mx-auto flex flex-wrap ${tab === 'matchup' ? 'max-w-[1640px]' : 'max-w-[1280px]'} items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8`}>
         <a href="/" className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight">
           <img src="/favicon.svg" alt="" className="h-6 w-6" />
           Courtside
