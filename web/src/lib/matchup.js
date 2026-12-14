@@ -30,7 +30,10 @@ export function useSleeperMatchup(leagueId, userId, week) {
         return {
           name: user?.metadata?.team_name || user?.display_name || 'Opponent',
           owner: user?.display_name,
-          slots: (league.roster_positions || []).filter((p) => p !== 'BN'),
+          // Starting slots, bench size and IR size all come from the league's settings.
+          slots: (league.roster_positions || []).filter((p) => p !== 'BN' && p !== 'IR'),
+          benchSlots: (league.roster_positions || []).filter((p) => p === 'BN').length,
+          irSlots: league.settings?.reserve_slots || 0,
           starters: match?.starters || [],
           players: match?.players || roster?.players || [],
           reserve: roster?.reserve || [],
