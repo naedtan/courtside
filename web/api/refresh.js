@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
+
 const WORKFLOW = 'projections.yml'
 const COOLDOWN_MIN = 5
 
@@ -15,6 +17,9 @@ async function gh(path, init = {}) {
   return res.status === 204 ? null : res.json()
 }
 
+const digest = (s) => createHash('sha256').update(s).digest()
+const keyMatches = (given) => typeof given === 'string' && timingSafeEqual(digest(given), digest(process.env.REFRESH_KEY))
+
 async function latestRun() {
   const data = await gh(`/actions/workflows/${WORKFLOW}/runs?per_page=1`)
   const run = data.workflow_runs[0]
@@ -25,6 +30,8 @@ export default async function handler(req, res) {
   if (!process.env.GITHUB_TOKEN || !process.env.GITHUB_REPO) {
     return res.status(503).json({ detail: 'Refresh isn’t set up: add GITHUB_TOKEN and GITHUB_REPO in Vercel.' })
   }
+  if (!process.env.REFRESH_KEY) return res.status(503).json({ detail: 'Refresh is locked: add REFRESH_KEY in Vercel.' })
+  if (!keyMatches(req.headers['x-refresh-key'])) return res.status(401).json({ detail: 'That refresh key didn’t work.' })
   try {
     const run = await latestRun()
     if (req.method === 'GET') return res.status(200).json({ run })

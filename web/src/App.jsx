@@ -19,7 +19,7 @@ export default function App() {
   const [playerId, setPlayerId] = useUrlParam('player')
   const [tab, setTab] = useUrlParam('tab')
   const [scoringOpen, setScoringOpen] = useState(false)
-  const [refresh, startRefresh] = useRefresh(m?.generated_at)
+  const [refresh, refreshActions] = useRefresh(m?.generated_at)
 
   const projectedDays = useMemo(() => (m?.days || []).filter((d) => d.projected), [m])
   const thisWeek = useMemo(() => (m ? weekDates(projectedDays, m.today) : []), [m, projectedDays])
@@ -62,7 +62,7 @@ export default function App() {
         onOpenScoring={() => setScoringOpen(true)}
         scoringName={league?.name || m?.scoring.name}
         refresh={refresh}
-        onRefresh={startRefresh}
+        onRefresh={refreshActions}
       />
       <main className={`mx-auto px-4 pb-20 pt-6 sm:px-8 ${tab === 'matchup' ? 'max-w-[1640px]' : 'max-w-[1280px]'}`}>
         {meta.isError ? (

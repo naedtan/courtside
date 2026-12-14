@@ -4,7 +4,7 @@ async function getJSON(path, init) {
   const res = await fetch(path, init)
   if (!res.ok) {
     const detail = await res.json().then((body) => body?.detail, () => null)
-    throw new Error(detail || `The server answered ${res.status}.`)
+    throw Object.assign(new Error(detail || `The server answered ${res.status}.`), { status: res.status })
   }
   return res.json()
 }
@@ -28,7 +28,7 @@ export const usePlayers = (version, enabled = true) => useQuery(dataQuery('playe
 
 export const useWeeks = (version, enabled = true) => useQuery(dataQuery('weeks.json', version, enabled))
 
-export const startRefresh = () => getJSON('/api/refresh', { method: 'POST' })
-export const refreshStatus = () => getJSON('/api/refresh', { cache: 'no-store' })
+export const startRefresh = (key) => getJSON('/api/refresh', { method: 'POST', headers: { 'x-refresh-key': key } })
+export const refreshStatus = (key) => getJSON('/api/refresh', { cache: 'no-store', headers: { 'x-refresh-key': key } })
 
 export const headshot = (id) => `https://sleepercdn.com/content/nba/players/thumb/${id}.jpg`
