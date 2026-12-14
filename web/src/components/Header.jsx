@@ -9,14 +9,14 @@ export default function Header({ meta, days, hasWeek, date, onDate, tab, onTab, 
           Courtside
         </a>
         <nav aria-label="View" className="flex gap-1 border-r border-rule pr-4">
-          {[['rankings', 'Rankings'], ['matchup', 'Matchup']].map(([id, label]) => (
+          {[['projections', 'Projections'], ['matchup', 'Matchup']].map(([id, label]) => (
             <button key={id} onClick={() => onTab(id)} aria-current={tab === id ? 'page' : undefined}
               className={`rounded px-2.5 py-1 text-sm ${tab === id ? 'font-semibold text-ink underline decoration-leather decoration-2 underline-offset-[6px]' : 'text-muted hover:text-ink'}`}>
               {label}
             </button>
           ))}
         </nav>
-        {tab === 'rankings' && <nav aria-label="Day" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto">
+        {tab === 'projections' && <nav aria-label="Day" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto">
           {hasWeek && (
             <button
               onClick={() => onDate('week')}

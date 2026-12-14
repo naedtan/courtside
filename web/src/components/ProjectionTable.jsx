@@ -11,7 +11,7 @@ const POSITIONS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']]
 const norm = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const value = (r, key) => (key === 'minutes' || key === 'fpts' || key === 'sleeper_fpts' ? r[key] : key === 'edge' ? r.fpts - (r.sleeper_fpts ?? r.fpts) : r.stats?.[key]) ?? -Infinity
 
-export default function RankingTable({ rows, games, week = false, selectedId, onSelect }) {
+export default function ProjectionTable({ rows, games, week = false, selectedId, onSelect }) {
   const [query, setQuery] = useState('')
   const [game, setGame] = useState(null)
   const [pos, setPos] = useState(null)
@@ -31,7 +31,7 @@ export default function RankingTable({ rows, games, week = false, selectedId, on
   const sortBy = (key) => setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: -1 }))
 
   return (
-    <section aria-label="Rankings">
+    <section aria-label="Projections">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <input
           type="search"

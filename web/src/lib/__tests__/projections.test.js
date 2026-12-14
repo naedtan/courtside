@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { weekDates, weekRows } from '../rankings'
+import { weekDates, weekRows } from '../projections'
 
 const row = (id, fpts, extra = {}) => ({ player_id: id, name: id, fpts, minutes: 30, stats: { pts: fpts / 2 }, sleeper_fpts: fpts - 1, ...extra })
 

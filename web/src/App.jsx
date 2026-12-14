@@ -5,12 +5,12 @@ import { useRefresh } from './lib/useRefresh'
 import { useUrlParam } from './lib/useUrlParam'
 import { dayName } from './lib/format'
 import Header from './components/Header'
-import RankingTable from './components/RankingTable'
+import ProjectionTable from './components/ProjectionTable'
 import PlayerPanel from './components/PlayerPanel'
 import LeagueDialog from './components/LeagueDialog'
 import { gamePoints, rescore, useLeague } from './lib/league'
 import { Notice } from './components/States'
-import { weekDates, weekRows } from './lib/rankings'
+import { weekDates, weekRows } from './lib/projections'
 
 export default function App() {
   const meta = useMeta()
@@ -43,7 +43,7 @@ export default function App() {
   }, [players.data, playerId, weights])
 
   useEffect(() => {
-    document.title = date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} rankings | Courtside` : 'Courtside'
+    document.title = date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} projections | Courtside` : 'Courtside'
   }, [date, m, isWeek])
 
   return (
@@ -54,7 +54,7 @@ export default function App() {
         hasWeek={thisWeek.length > 0}
         date={date}
         onDate={(d) => { setDateParam(d); setPlayerId(null); setTab(null) }}
-        tab={tab === 'matchup' ? 'matchup' : 'rankings'}
+        tab={tab === 'matchup' ? 'matchup' : 'projections'}
         onTab={(t) => { setTab(t === 'matchup' ? 'matchup' : null); setPlayerId(null) }}
         onOpenScoring={() => setScoringOpen(true)}
         scoringName={league?.name || m?.scoring.name}
@@ -74,7 +74,7 @@ export default function App() {
         ) : loadError ? (
           <Notice title="These projections didn't load">{loadError.message}</Notice>
         ) : (
-          <RankingTable rows={rows} week={isWeek} games={isWeek ? [] : slate.data?.games || []} selectedId={playerId} onSelect={setPlayerId} />
+          <ProjectionTable rows={rows} week={isWeek} games={isWeek ? [] : slate.data?.games || []} selectedId={playerId} onSelect={setPlayerId} />
         )}
       </main>
 
