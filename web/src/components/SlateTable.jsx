@@ -25,6 +25,7 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
       .sort((a, b) => sort.dir * (value(a, sort.key) - value(b, sort.key)))
   }, [rows, game, pos, query, sort])
 
+  const hasSleeper = rows.some((r) => r.sleeper_fpts != null)
   const max = useMemo(() => Math.max(10, ...rows.map((r) => r.ceiling)), [rows])
   const sortBy = (key) => setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: -1 }))
 
@@ -64,12 +65,12 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
               <th className="py-2 pr-3 font-semibold">Player</th>
               <Th sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">Projected points</Th>
               {STAT_COLS.map(([k, label]) => <Th key={k} sort={sort} onSort={sortBy} k={k} className="hidden lg:table-cell">{label}</Th>)}
-              <Th sort={sort} onSort={sortBy} k="edge" className="hidden md:table-cell">vs Sleeper</Th>
+              {hasSleeper && <Th sort={sort} onSort={sortBy} k="edge" className="hidden md:table-cell">vs Sleeper</Th>}
             </tr>
           </thead>
           <tbody>
             {shown.map((r) => (
-              <Row key={r.player_id} r={r} max={max} selected={r.player_id === selectedId} onSelect={onSelect} />
+              <Row key={r.player_id} r={r} max={max} hasSleeper={hasSleeper} selected={r.player_id === selectedId} onSelect={onSelect} />
             ))}
           </tbody>
         </table>
@@ -81,13 +82,13 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
       </div>
       <p className="mt-4 max-w-2xl text-sm text-muted">
         The bar runs from a bad night (10th percentile) to a great one (90th). The orange mark is the projection, the
-        hollow mark is Sleeper&apos;s own projection under your scoring.
+        hollow mark is Sleeper&apos;s own projection, shown when your league uses the site&apos;s default scoring.
       </p>
     </section>
   )
 }
 
-function Row({ r, max, selected, onSelect }) {
+function Row({ r, max, hasSleeper, selected, onSelect }) {
   const pct = (x) => `${(Math.max(0, x) / max) * 100}%`
   const edge = r.sleeper_fpts == null ? null : r.fpts - r.sleeper_fpts
   return (
@@ -122,9 +123,9 @@ function Row({ r, max, selected, onSelect }) {
       {STAT_COLS.map(([k]) => (
         <td key={k} className="hidden px-1.5 text-right lg:table-cell">{(k === 'minutes' ? r.minutes : r.stats?.[k])?.toFixed(1)}</td>
       ))}
-      <td className={`hidden px-1.5 text-right md:table-cell ${edge > 2 ? 'font-semibold text-lane' : edge < -2 ? 'text-leather' : 'text-muted'}`}>
+      {hasSleeper && <td className={`hidden px-1.5 text-right md:table-cell ${edge > 2 ? 'font-semibold text-lane' : edge < -2 ? 'text-leather' : 'text-muted'}`}>
         {edge == null ? '' : `${edge > 0 ? '+' : ''}${one(edge)}`}
-      </td>
+      </td>}
     </tr>
   )
 }

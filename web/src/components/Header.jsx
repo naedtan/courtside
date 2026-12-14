@@ -1,6 +1,6 @@
 import { ago, dayName } from '../lib/format'
 
-export default function Header({ meta, days, date, onDate, onOpenScoring, refresh, onRefresh }) {
+export default function Header({ meta, days, date, onDate, onOpenScoring, scoringName, refresh, onRefresh }) {
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-chalk/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
@@ -24,7 +24,7 @@ export default function Header({ meta, days, date, onDate, onOpenScoring, refres
         <div className="ml-auto flex items-center gap-4 text-sm">
           {meta && <RefreshControl generatedAt={meta.generated_at} refresh={refresh} onRefresh={onRefresh} />}
           <button onClick={onOpenScoring} className="text-muted hover:text-ink">
-            Scoring: <span className="font-semibold text-ink underline decoration-rule underline-offset-4">{meta?.scoring.name || ''}</span>
+            League: <span className="font-semibold text-ink underline decoration-rule underline-offset-4">{scoringName || ''}</span>
           </button>
         </div>
       </div>

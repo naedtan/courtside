@@ -104,7 +104,7 @@ def player_history(games: pd.DataFrame, ids: set[str], weights: dict) -> dict:
     out = {}
     for pid, g in df.groupby("player_id"):
         played = g[g.played == 1].sort_values("date", ascending=False)
-        keys = ["min", "pts", "reb", "ast", "stl", "blk", "to", "tpm", "fpts"]
+        keys = ["min", "pts", "reb", "ast", "stl", "blk", "to", "tpm", "dd", "td", "fpts"]
         out[str(pid)] = {
             "games_played": int(len(played)),
             "games_missed": int((g.played == 0).sum()),
