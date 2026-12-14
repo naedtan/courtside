@@ -10,7 +10,7 @@ const POSITIONS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']]
 const norm = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const value = (r, key) => (key === 'minutes' || key === 'fpts' || key === 'sleeper_fpts' ? r[key] : key === 'edge' ? r.fpts - (r.sleeper_fpts ?? r.fpts) : r.stats?.[key]) ?? -Infinity
 
-export default function SlateTable({ rows, games, stale, selectedId, onSelect }) {
+export default function SlateTable({ rows, games, selectedId, onSelect }) {
   const [query, setQuery] = useState('')
   const [game, setGame] = useState(null)
   const [pos, setPos] = useState(null)
@@ -56,8 +56,6 @@ export default function SlateTable({ rows, games, stale, selectedId, onSelect })
           />
         </div>
       )}
-
-      {stale && <p className="mt-4 text-sm text-muted">New box scores or injury news came in. Updating these projections now.</p>}
 
       <div className="mt-5 overflow-x-auto">
         <table className="w-full text-sm tabular">

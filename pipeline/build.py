@@ -1,0 +1,164 @@
+"""Build the site's data: refresh Sleeper data, project upcoming slates, write JSON.
+
+Runs in GitHub Actions on a schedule and on demand (see .github/workflows/projections.yml).
+Run it locally the same way before `npm run dev`:
+
+    pip install -r requirements.txt
+    python pipeline/build.py                 # Sleeper default scoring
+    SLEEPER_LEAGUE_ID=123 python pipeline/build.py
+
+Writes web/public/data/{meta.json, slate-YYYY-MM-DD.json, players.json}.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parent.parent
+MODEL = ROOT / "model"
+OUT = Path(os.environ.get("OUT_DIR", ROOT / "web" / "public" / "data"))
+sys.path.insert(0, str(MODEL))  # the model's modules import each other by bare name
+
+import pandas as pd  # noqa: E402
+import requests  # noqa: E402
+
+import fetch  # noqa: E402  model/fetch.py
+from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
+from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
+
+SEASON = int(os.environ.get("SEASON", "2026"))  # Sleeper season year: 2026 = 2026-27
+DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "3"))
+SUPPORTED = set(STAT_COLS) - {"min"}
+RECENT = 10
+
+
+def log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+# --- data ----------------------------------------------------------------------
+
+def refresh_data(today: str) -> None:
+    """Download only what changed: past weeks are final, so they're fetched once."""
+    prev = fetch.DATA / str(SEASON - 1)
+    if not (prev / "schedule.json").exists():
+        log(f"Downloading season {SEASON - 1} (once)")
+        fetch.fetch_season(SEASON - 1, with_proj=False)
+
+    out = fetch.DATA / str(SEASON)
+    out.mkdir(parents=True, exist_ok=True)
+    sched = fetch.get(f"{fetch.BASE}/schedule/nba/regular/{SEASON}")
+    (out / "schedule.json").write_text(json.dumps(sched))
+    upcoming = [g["week"] for g in sched if g["date"] >= today]
+    current = min(upcoming) if upcoming else max(g["week"] for g in sched)
+    for w in range(1, current + 1):
+        stats, proj = out / f"stats_w{w}.json", out / f"proj_w{w}.json"
+        recent = w >= current - 1  # last week can still get stat corrections
+        if recent or not stats.exists():
+            stats.write_text(json.dumps(fetch.get(f"{fetch.BASE}/stats/nba/{SEASON}/{w}?season_type=regular")))
+        if recent or not proj.exists():
+            proj.write_text(json.dumps(fetch.get(f"{fetch.BASE}/projections/nba/{SEASON}/{w}?season_type=regular")))
+    log(f"Sleeper data current through week {current}")
+
+
+def scoring() -> dict:
+    league_id = os.environ.get("SLEEPER_LEAGUE_ID", "").strip()
+    if not league_id:
+        return {"name": "Sleeper default", "league_id": None, "weights": SLEEPER_DEFAULT, "ignored": []}
+    league = requests.get(f"https://api.sleeper.app/v1/league/{league_id}", timeout=30).json()
+    if not league or league.get("sport") != "nba":
+        raise SystemExit(f"SLEEPER_LEAGUE_ID {league_id} is not an NBA league on Sleeper.")
+    settings = league.get("scoring_settings") or {}
+    return {
+        "name": league.get("name") or f"League {league_id}",
+        "league_id": league_id,
+        "weights": {k: float(v) for k, v in settings.items() if k in SUPPORTED and v},
+        "ignored": sorted(k for k, v in settings.items() if k not in SUPPORTED and v),
+    }
+
+
+# --- outputs -------------------------------------------------------------------
+
+def slate_days(sched: pd.DataFrame, today: str) -> list[dict]:
+    end = (pd.Timestamp(today) + timedelta(days=DAYS_AHEAD)).strftime("%Y-%m-%d")
+    home = sched[(sched.home == 1) & (sched.date >= pd.Timestamp(today)) & (sched.date < pd.Timestamp(end))]
+    days = []
+    for date, g in home.groupby("date"):
+        days.append({
+            "date": date.strftime("%Y-%m-%d"),
+            "games": [{"game_id": r.game_id, "home": r.team, "away": r.opp, "status": r.status,
+                       "home_pts": None if pd.isna(r.team_pts) else int(r.team_pts),
+                       "away_pts": None if pd.isna(r.opp_pts) else int(r.opp_pts)} for r in g.itertuples()],
+        })
+    return days
+
+
+def player_history(games: pd.DataFrame, ids: set[str], weights: dict) -> dict:
+    df = games[(games.season == SEASON) & games.player_id.astype(str).isin(ids)].copy()
+    df["fpts"] = fantasy_points(df, weights)
+    out = {}
+    for pid, g in df.groupby("player_id"):
+        played = g[g.played == 1].sort_values("date", ascending=False)
+        keys = ["min", "pts", "reb", "ast", "stl", "blk", "to", "tpm", "fpts"]
+        out[str(pid)] = {
+            "games_played": int(len(played)),
+            "games_missed": int((g.played == 0).sum()),
+            "season_avg": {k: round(float(played[k].mean()), 1) for k in keys} if len(played) else {},
+            "games": [{"date": r.date.strftime("%Y-%m-%d"), "opp": r.opp, "home": bool(r.home == 1),
+                       **{k: round(float(getattr(r, k)), 1) for k in keys}}
+                      for r in played.head(RECENT).itertuples()],
+        }
+    return out
+
+
+def write(name: str, payload) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / name).write_text(json.dumps(payload, separators=(",", ":")))
+
+
+def main() -> None:
+    started = time.time()
+    today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+    if os.environ.get("SKIP_FETCH") != "1":
+        refresh_data(today)
+    score = scoring()
+    log(f"Scoring: {score['name']}")
+
+    from project import project_slate  # model/project.py (imports after data exists)
+
+    days = slate_days(load_schedule(SEASON), today)
+    ids: set[str] = set()
+    written = []
+    for day in days:
+        if all(g["status"] == "complete" for g in day["games"]):
+            day["rows"] = 0
+            continue
+        t = time.time()
+        rows = project_slate(day["date"], score["weights"])
+        write(f"slate-{day['date']}.json", {"date": day["date"], "games": day["games"], "rows": rows})
+        ids |= {str(r["player_id"]) for r in rows}
+        day["rows"] = len(rows)
+        written.append(day["date"])
+        log(f"{day['date']}: {len(rows)} players projected in {time.time() - t:.0f}s")
+
+    write("players.json", player_history(load_games(), ids, score["weights"]))
+    write("meta.json", {
+        "generated_at": time.time(),
+        "today": today,
+        "season": SEASON,
+        "scoring": score,
+        "days": [{"date": d["date"], "games": len(d["games"]), "projected": d["date"] in written} for d in days],
+    })
+    for f in OUT.glob("slate-*.json"):  # drop slates for days that have passed
+        if f.stem.removeprefix("slate-") not in written:
+            f.unlink()
+    log(f"Done in {time.time() - started:.0f}s")
+
+
+if __name__ == "__main__":
+    main()

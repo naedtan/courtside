@@ -1,14 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { usePlayer } from '../lib/api'
 import { INJURY, one, shortDate } from '../lib/format'
 import Headshot from './Headshot'
 
 const STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tpm', '3-pointers'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers']]
 
 /** Side panel (full screen on phones): the projection, and how recent games compare to it. */
-export default function PlayerPanel({ id, projection: p, weights, onClose }) {
-  const player = usePlayer(id, weights)
-  const info = player.data
+export default function PlayerPanel({ id, projection: p, history: info, onClose }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -18,7 +15,7 @@ export default function PlayerPanel({ id, projection: p, weights, onClose }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, id])
 
-  const name = p?.name || info?.name || ''
+  const name = p?.name || ''
   return (
     <aside
       ref={ref}
@@ -33,7 +30,7 @@ export default function PlayerPanel({ id, projection: p, weights, onClose }) {
           <div className="min-w-0">
             <h2 className="truncate font-display text-4xl font-extrabold leading-none tracking-tight">{name}</h2>
             <p className="mt-1 text-muted">
-              {p ? `${p.pos} ${p.team} ${p.home ? 'vs' : 'at'} ${p.opp}` : info ? `${info.pos} ${info.team}, not on this slate` : ''}
+              {p ? `${p.pos} ${p.team} ${p.home ? 'vs' : 'at'} ${p.opp}` : 'Not on this slate'}
               {p?.injury_status && <span className="ml-2 font-semibold text-leather">{INJURY[p.injury_status] || p.injury_status}</span>}
             </p>
           </div>
@@ -48,8 +45,6 @@ export default function PlayerPanel({ id, projection: p, weights, onClose }) {
             </p>
           </section>
         )}
-
-        {player.isError && <p className="mt-8 text-muted">{player.error.message}</p>}
 
         {info && (
           <>

@@ -1,0 +1,55 @@
+name: Update projections
+
+on:
+  schedule:
+    # Every 3 hours (UTC). Late injury news: press "Refresh" on the site, or "Run workflow" here.
+    - cron: "15 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: projections
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - run: pip install -r requirements.txt
+
+      # Past weeks of box scores never change; keep them between runs so only
+      # the current week is downloaded.
+      - uses: actions/cache@v4
+        with:
+          path: model/data
+          key: sleeper-data-${{ github.run_id }}
+          restore-keys: sleeper-data-
+
+      - name: Project upcoming slates
+        env:
+          SLEEPER_LEAGUE_ID: ${{ vars.SLEEPER_LEAGUE_ID }}
+        run: python pipeline/build.py
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A web/public/data
+          if git diff --cached --quiet; then
+            echo "No changes."
+          else
+            git commit -m "Update projections $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi

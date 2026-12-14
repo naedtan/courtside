@@ -1,41 +1,42 @@
 # Courtside
 
-Tonight's fantasy projections for your Sleeper points league, on one screen.
+Fantasy projections for your Sleeper points league, on one screen.
 
 - **Slate:** every player in the day's games, ranked by projected fantasy points, with a likely range (10th to 90th percentile) and Sleeper's own projection for comparison. Filter by game, position or name; sort by any stat.
-- **Player:** the projection broken down by stat, and the last 10 games against it.
-- **Scoring:** Sleeper default, your league's settings imported by league ID, or your own edits.
-
-Everything comes from Sleeper's public API. There is no NBA.com dependency.
-
-## Run it
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python server.py              # http://127.0.0.1:8000
-
-cd web && npm install
-npm run dev                   # http://localhost:5173 (proxies /api to :8000)
-```
-
-The first start downloads two seasons of box scores from Sleeper into `model/data/` (a couple of minutes); the page waits and fills in by itself. For one process in production, `cd web && npm run build`, then `python server.py` serves the site too.
+- **Player:** the projection by stat, and the last 10 games against it.
+- **Refresh:** a button that re-runs the model, for late injury news.
 
 ## How it works
 
+There is no server. A GitHub Action does the heavy work and the site is static files on Vercel.
+
 ```
-model/     projection model: minutes x per-minute rates, blended with LightGBM (see model/README.md)
-app/       FastAPI server around the model
-  data.py    re-downloads Sleeper data every hour in the background (REFRESH_MINUTES)
-  slates.py  runs project_slate(date, scoring) off the request path and caches it
-  main.py    /api/state, /api/slate, /api/players/{id}, /api/sleeper/league/{id}, /api/refresh
-web/       React + Vite + Tailwind + TanStack Query
-tests/     pytest
+model/                         projection model (see model/README.md)
+pipeline/build.py              fetch new Sleeper data, project the next 3 days, write JSON
+.github/workflows/projections.yml   runs build.py every 3 hours and on demand, commits web/public/data/
+web/                           React + Vite + Tailwind site, reads web/public/data/*.json
+web/api/refresh.js             Vercel function behind the Refresh button: starts the Action
 ```
 
-A projection refits the model on the latest games, which takes 10 to 20 seconds, so it never runs inside a request. The first visit for a date and scoring starts a background job and the page polls until it's done. Results are saved in `.cache/slates/` with the data version they were built from. When new box scores or injury news arrive, the old projections stay on screen, marked as updating, while new ones are computed. Different scoring settings are cached separately.
+1. Every 3 hours, or when you press **Refresh** (or **Run workflow** on the Action), the Action downloads the current week from Sleeper (older weeks are cached), refits the model and projects each upcoming day. That takes about 1 to 2 minutes.
+2. It commits the new JSON to `main`, and Vercel redeploys in about a minute.
+3. The site notices the new data and reloads it. Every PR gets its own Vercel preview.
 
-Settings (environment variables): `SEASON` (Sleeper season year, default 2026 = 2026-27), `REFRESH_MINUTES` (60), `AUTO_REFRESH=0` to never download.
+## Setup (once)
+
+1. **Scoring:** in GitHub, open Settings, then Secrets and variables, then Actions, then Variables, and add `SLEEPER_LEAGUE_ID` with your league's ID (the number in sleeper.com/leagues/...). Without it, Sleeper's default scoring is used.
+2. **Vercel:** import the repo at vercel.com/new, set **Root Directory** to `web` (the framework is detected as Vite), and deploy.
+3. **Refresh button:** create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for this repo only, with **Actions: Read and write**. In Vercel, add the environment variables `GITHUB_TOKEN` (that token) and `GITHUB_REPO` (`naedtan/courtside`), then redeploy.
+
+## Run locally
+
+```bash
+pip install -r requirements.txt
+python pipeline/build.py          # writes web/public/data (first run downloads ~100 MB from Sleeper)
+cd web && npm install && npm run dev
+```
+
+The Refresh button needs Vercel; locally, re-run `build.py` instead.
 
 ## Tests
 
