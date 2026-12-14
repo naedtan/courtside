@@ -65,15 +65,23 @@ const LINEAR = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm']
  */
 export function rescore(row, base, w) {
   let delta = 0
-  for (const k of LINEAR) delta += ((w[k] || 0) - (base[k] || 0)) * (row.stats?.[k] || 0)
+  let sleeperDelta = 0
+  for (const k of LINEAR) {
+    delta += ((w[k] || 0) - (base[k] || 0)) * (row.stats?.[k] || 0)
+    sleeperDelta += ((w[k] || 0) - (base[k] || 0)) * (row.sleeper_stats?.[k] || 0)
+  }
+  const same = LINEAR.every((k) => (w[k] || 0) === (base[k] || 0))
   const r1 = (x) => Math.round(x * 10) / 10
   return {
     ...row,
     fpts: r1(row.fpts + delta),
     floor: r1(Math.max(0, row.floor + delta)),
     ceiling: r1(row.ceiling + delta),
-    // Sleeper's own stat lines aren't stored, so its number is only shown under the base scoring.
-    sleeper_fpts: LINEAR.every((k) => (w[k] || 0) === (base[k] || 0)) ? row.sleeper_fpts : null,
+    // Sleeper's projection is rescored from its own stat line. Older data without one only
+    // shows Sleeper's number under the base scoring.
+    sleeper_fpts: row.sleeper_fpts == null ? null
+      : same ? row.sleeper_fpts
+        : row.sleeper_stats ? r1(row.sleeper_fpts + sleeperDelta) : null,
   }
 }
 

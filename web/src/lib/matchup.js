@@ -30,7 +30,10 @@ export function useSleeperMatchup(leagueId, userId, week) {
         return {
           name: user?.metadata?.team_name || user?.display_name || 'Opponent',
           owner: user?.display_name,
-          slots: (league.roster_positions || []).filter((p) => p !== 'BN'),
+          // Starting slots, bench size and IR size all come from the league's settings.
+          slots: (league.roster_positions || []).filter((p) => p !== 'BN' && p !== 'IR'),
+          benchSlots: (league.roster_positions || []).filter((p) => p === 'BN').length,
+          irSlots: league.settings?.reserve_slots || 0,
           starters: match?.starters || [],
           players: match?.players || roster?.players || [],
           reserve: roster?.reserve || [],
@@ -92,6 +95,10 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
   const cells = week.dates.map((date) => {
     const g = games.find((x) => x.date === date)
     if (!g) return null
+    const cell = dayCell(g, date)
+    return g.status === 'pre_game' && g.time ? { ...cell, time: g.time } : cell
+  })
+  function dayCell(g, date) {
     const opp = `${g.home ? '' : '@'}${g.opp}`
     if (g.status === 'complete') {
       const box = played.get(date)
@@ -102,12 +109,12 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
       const row = slate.rows.find((r) => r.player_id === pid)
       if (!row) return { date, opp, out: true, proj: 0, sd: 0 }
       const r = rescore(row, base, weights)
-      return { date, opp, proj: r.fpts, sd: gameSd(r.fpts), injury: row.injury_status, live: g.status !== 'pre_game' }
+      return { date, opp, proj: r.fpts, sleeper: r.sleeper_fpts, sd: gameSd(r.fpts), injury: row.injury_status, live: g.status !== 'pre_game' }
     }
     // Beyond the projected days: fall back to the season average.
     const avg = history?.season_avg?.fpts != null ? gamePoints(history.season_avg, weights) : 0
     return { date, opp, proj: avg, sd: gameSd(avg), rough: true, live: g.status !== 'pre_game' }
-  })
+  }
 
   const done = cells.filter((c) => c && (c.actual != null || c.dnp))
   const ahead = cells.filter((c) => c && c.proj != null)

@@ -15,7 +15,7 @@ import requests
 from dataset import STAT_COLS, load_games, load_schedule
 from features import add_features
 from model import Projector
-from scoring import SLEEPER_DEFAULT, fantasy_points, from_sleeper_league
+from scoring import RATE_STATS, SLEEPER_DEFAULT, fantasy_points, from_sleeper_league
 
 OUT = Path(__file__).parent / "projections"
 OUT_STATUSES = {"Out", "IR", "Sus", "Suspended", "NA", "COV"}
@@ -64,11 +64,12 @@ def project(date, weights):
     slate = pd.concat([slate, model.predict(slate)], axis=1)
     sl = pd.DataFrame(list(sleeper), index=today.index).fillna(0.0)
     sl_fp = fantasy_points(sl, weights)
+    sl_cols = {f"sl_{k}": (sl[k] if k in sl else 0.0) for k in RATE_STATS}
     slate = slate.merge(pd.DataFrame({"player_id": today.player_id, "sleeper_fp": sl_fp.values,
-                                      "sleeper_min": sl.get("sp", 0) / 60}), on="player_id", how="left")
+                                      "sleeper_min": sl.get("sp", 0) / 60, **sl_cols}), on="player_id", how="left")
     slate = slate[(slate.played == 1) & (slate.n_prev_season >= 1)]
     cols = ["name", "team", "opp", "pos", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct", "sleeper_fp",
-            "sleeper_min", "team_out_min", "player_id", "game_id"]
+            "sleeper_min", "team_out_min", "player_id", "game_id", *[f"sl_{k}" for k in RATE_STATS]]
     return slate[cols].sort_values("fp_hat", ascending=False)
 
 
@@ -125,6 +126,9 @@ def project_slate(date: str, scoring: dict | None = None) -> list[dict]:
                     "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1),
                     "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
                     "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
+                    # Sleeper's projected stat line, so the site can rescore it for any league.
+                    "sleeper_stats": {k: round(float(getattr(r, f"sl_{k}")), 2) for k in RATE_STATS}
+                    if pd.notna(r.sleeper_fp) else None,
                     "minutes": round(float(r.min_hat), 1), "stats": stats, "fpts": round(float(r.fp_hat), 1),
                     "floor": round(max(0.0, r.fp_hat - 1.28 * sd), 1), "ceiling": round(r.fp_hat + 1.28 * sd, 1)})
     return out
