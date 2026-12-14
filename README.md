@@ -21,13 +21,13 @@ web/api/refresh.js             Vercel function behind the Refresh button: starts
 
 1. Every 3 hours, on every merge to `main`, or when you press **Refresh** (or **Run workflow** on the Action), the Action downloads the current week from Sleeper (older weeks are cached), trains the model once and projects each upcoming day.
 2. It builds the site with that data and deploys it to Vercel production with the Vercel CLI. The data is never committed to git, and Vercel's own deploys from `main` are turned off in `web/vercel.json` so a deploy without data can't replace it.
-3. The site notices the new data and reloads it. Every PR still gets a Vercel preview; previews read their data from production. Running the Action on a branch deploys a preview with fresh data instead.
+3. The site notices the new data and reloads it. Every PR still gets a Vercel preview; previews read their data from production.
 
 ## Setup (once)
 
 1. **Default scoring (optional):** the model runs with Sleeper's default scoring. To make your league the default for everyone, add a GitHub Actions variable `SLEEPER_LEAGUE_ID` (Settings, Secrets and variables, Actions, Variables). Anyone can still pick their own league on the site.
 2. **Vercel:** import the repo at vercel.com/new, set **Root Directory** to `web` (the framework is detected as Vite), and deploy.
-3. **Deploys from the Action:** create a token at vercel.com/account/tokens and add it as the GitHub Actions secret `VERCEL_TOKEN` (Settings, Secrets and variables, Actions). The team and project IDs are set in `projections.yml`.
+3. **Deploys from the Action:** create a token at vercel.com/account/tokens scoped to the team that owns the project. In GitHub, go to Settings, Environments, New environment, name it `production`, set **Deployment branches** to `main` only, and add the token there as the secret `VERCEL_TOKEN`. Only runs from `main` can read it. The team and project IDs in `projections.yml` are identifiers, not secrets.
 4. **Refresh button:** create a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for this repo only, with **Actions: Read and write**. In Vercel, add the environment variables `GITHUB_TOKEN` (that token) and `GITHUB_REPO` (`naedtan/courtside`), then redeploy.
 
 ## Run locally
