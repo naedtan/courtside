@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import PosTag from './PosTag'
+import PosTag, { PosTags } from './PosTag'
 import Headshot from './Headshot'
 import { Notice } from './States'
 import { usePlayers, useSlates } from '../lib/api'
@@ -125,7 +125,7 @@ function PlayerCell({ r, align = 'left', pad = '' }) {
         <span className="min-w-0">
           <span className={`block max-w-[130px] truncate font-semibold ${r.slot === 'BN' || r.slot === 'IR' ? '' : 'text-ink'}`}>{r.name}</span>
           <span className="block text-xs text-muted">
-            <PosTag pos={r.pos} className="mr-1" />
+            <PosTags player={r} className="mr-1 align-middle" />
             {r.team}
             {r.injury && (
               <span className="ml-1 font-semibold text-leather" title={r.injuryNote || undefined}>
