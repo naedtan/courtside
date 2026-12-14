@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import PosTag from './PosTag'
 import Headshot from './Headshot'
 import { Notice } from './States'
 import { usePlayers, useSlates } from '../lib/api'
@@ -124,6 +125,7 @@ function PlayerCell({ r, align = 'left', pad = '' }) {
         <span className="min-w-0">
           <span className={`block max-w-[130px] truncate font-semibold ${r.slot === 'BN' || r.slot === 'IR' ? '' : 'text-ink'}`}>{r.name}</span>
           <span className="block text-xs text-muted">
+            <PosTag pos={r.pos} className="mr-1" />
             {r.team}
             {r.injury && (
               <span className="ml-1 font-semibold text-leather" title={r.injuryNote || undefined}>
@@ -191,7 +193,7 @@ function TeamPanel({ team, week, lockIn, side }) {
               )}
               {g.rows.map((r, i) => (
                 <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
-                  <td className={`py-1.5 pl-4 text-xs font-bold ${GROUPS[g.key].slot}`}>{r.slot}</td>
+                  <td className={`py-1.5 pl-4 text-xs font-bold ${GROUPS[g.key].slot}`}>{g.key === 'start' ? <PosTag pos={r.slot} className="text-[11px]" /> : r.slot}</td>
                   <PlayerCell r={r} />
                   <WeekCell r={r} lockIn={lockIn} />
                   <DayCells r={r} />
