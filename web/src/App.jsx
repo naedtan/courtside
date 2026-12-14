@@ -68,7 +68,7 @@ export default function App() {
             <code>python pipeline/build.py</code>.
           </Notice>
         ) : !m ? null : tab === 'matchup' ? (
-          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} weights={weights} onSignIn={() => setScoringOpen(true)} />
+          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} weights={weights} onPickLeague={() => setScoringOpen(true)} />
         ) : !date ? (
           <Notice title="No games in the next few days">Projections appear here once the schedule has games.</Notice>
         ) : loadError ? (

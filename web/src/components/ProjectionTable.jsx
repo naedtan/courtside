@@ -82,7 +82,7 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
           </p>
         )}
       </div>
-      <p className="mt-4 max-w-2xl text-sm text-muted">
+      <p className="mt-4 max-w-[68ch] text-sm text-muted">
         The bar runs from a bad night (10th percentile) to a great one (90th). The orange mark is our projection. The
         purple ring, and the small purple number under ours, is Sleeper&apos;s projection under your league&apos;s scoring.
       </p>

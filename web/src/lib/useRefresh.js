@@ -15,7 +15,7 @@ export function useRefresh(generatedAt) {
   const poll = (since, deadline) => {
     timer.current = setTimeout(async () => {
       if (Date.now() > deadline) {
-        setState({ phase: 'error', text: 'The update is taking longer than usual. Check the Action on GitHub.' })
+        setState({ phase: 'error', text: 'The refresh is taking longer than usual. Check the Action on GitHub.' })
         return
       }
       const [meta, status] = await Promise.all([fetchMeta(), refreshStatus()].map((p) => p.catch(() => null)))
@@ -26,7 +26,7 @@ export function useRefresh(generatedAt) {
       }
       const run = status?.run
       if (run?.status === 'completed' && run.conclusion !== 'success') {
-        setState({ phase: 'error', text: 'The update failed. Open the Action on GitHub to see why.', url: run.url })
+        setState({ phase: 'error', text: 'The refresh failed. Open the Action on GitHub to see why.', url: run.url })
         return
       }
       poll(since, deadline)
