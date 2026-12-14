@@ -24,7 +24,25 @@ export const useSlate = (date, version) => useQuery(dataQuery(`slate-${date}.jso
 
 export const useSlates = (dates, version) => useQueries({ queries: dates.map((d) => dataQuery(`slate-${d}.json`, version)) })
 
-export const usePlayers = (version, enabled = true) => useQuery(dataQuery('players.json', version, enabled))
+const playerQuery = (id, version) => ({
+  queryKey: ['data', 'player', id, version],
+  queryFn: () => getJSON(`${__DATA_URL__}/players/${id}.json?v=${version}`).catch((err) => {
+    if (err.status === 404) return null
+    throw err
+  }),
+  enabled: !!version && !!id,
+  staleTime: Infinity,
+})
+
+export const usePlayer = (id, version) => useQuery(playerQuery(id, version))
+
+export const usePlayers = (ids, version) => useQueries({
+  queries: ids.map((id) => playerQuery(id, version)),
+  combine: (results) => ({
+    data: results.every((q) => q.isSuccess) ? Object.fromEntries(ids.map((id, i) => [id, results[i].data])) : undefined,
+    error: results.find((q) => q.isError)?.error,
+  }),
+})
 
 export const useWeeks = (version, enabled = true) => useQuery(dataQuery('weeks.json', version, enabled))
 

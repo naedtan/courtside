@@ -46,3 +46,12 @@ def test_weeks_lays_out_monday_to_sunday_with_tipoffs():
     assert out[0]["teams"]["SAS"] == [{"date": "2026-12-15", "opp": "CLE", "home": False, "status": "pre_game", "time": "2026-12-16T00:00:00Z"}]
     assert [g["opp"] for g in out[0]["teams"]["CLE"]] == ["SAS", "MIA"]
     assert out[0]["teams"]["CLE"][1]["time"] is None
+
+
+def test_write_players_writes_one_file_per_player(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "OUT", tmp_path)
+    (tmp_path / "players").mkdir()
+    (tmp_path / "players" / "old.json").write_text("{}")
+    build.write_players({"7": {"name": "P"}, "9": {"name": "Q"}})
+    assert sorted(f.name for f in (tmp_path / "players").iterdir()) == ["7.json", "9.json"]
+    assert (tmp_path / "players" / "7.json").read_text() == '{"name":"P"}'

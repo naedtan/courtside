@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useMeta, usePlayers, useSlate, useSlates, useWeeks } from './lib/api'
+import { useMeta, usePlayer, useSlate, useSlates, useWeeks } from './lib/api'
 import MatchupView from './components/MatchupView'
 import { useRefresh } from './lib/useRefresh'
 import { useUrlParam } from './lib/useUrlParam'
@@ -27,7 +27,7 @@ export default function App() {
   const date = isWeek ? 'week' : projectedDays.some((d) => d.date === dateParam) ? dateParam : projectedDays.find((d) => d.date >= m.today)?.date
   const slate = useSlate(isWeek ? null : date, m?.generated_at)
   const weekSlates = useSlates(isWeek || playerId ? thisWeek : [], m?.generated_at)
-  const players = usePlayers(m?.generated_at, !!playerId)
+  const player = usePlayer(playerId, m?.generated_at)
   const weeks = useWeeks(m?.generated_at, tab === 'matchup')
   const [league, setLeague] = useLeague()
   const base = m?.scoring.weights
@@ -41,9 +41,9 @@ export default function App() {
     ? thisWeek.flatMap((d, i) => weekData[i].filter((r) => r.player_id === playerId).map((r) => ({ ...score(r), date: d })))
     : []
   const history = useMemo(() => {
-    const h = players.data?.[playerId]
+    const h = player.data
     return h && weights ? { ...h, games: h.games.map((g) => ({ ...g, fpts: gamePoints(g, weights) })) } : h
-  }, [players.data, playerId, weights])
+  }, [player.data, weights])
 
   useEffect(() => {
     document.title = date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} projections | Courtside` : 'Courtside'
