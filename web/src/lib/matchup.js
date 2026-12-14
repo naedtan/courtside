@@ -91,7 +91,7 @@ export function buildTeam(t, { week, slates, base, weights, lockIn, histories })
     const injury = h?.injury
       || slateInjury.get(pid)
       || (w.cells.some((c) => c?.out) ? 'Out' : null)
-    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, pos: h?.pos, injury, injuryNote: h?.injury_note, ...w }
+    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, pos: h?.pos, positions: h?.positions, injury, injuryNote: h?.injury_note, ...w }
   }
   const starters = t.slots.map((slot, i) => {
     const pid = t.starters[i]

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import Headshot from './Headshot'
-import PosTag from './PosTag'
-import { INJURY, one } from '../lib/format'
+import { PosTags } from './PosTag'
+import { INJURY, one, positionsOf } from '../lib/format'
 
 const STAT_COLS = [
   ['minutes', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'],
@@ -21,7 +21,7 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
     const q = norm(query.trim())
     return rows
       .filter((r) => !game || r.game_id === game)
-      .filter((r) => !pos || (r.pos || '').includes(pos))
+      .filter((r) => !pos || positionsOf(r).some((p) => p.includes(pos)))
       .filter((r) => !q || norm(`${r.name} ${r.team}`).includes(q))
       .sort((a, b) => (a.out - b.out) || sort.dir * (value(a, sort.key) - value(b, sort.key)))
   }, [rows, game, pos, query, sort])
@@ -105,7 +105,7 @@ function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
           <span className="min-w-0">
             <span className="block max-w-[150px] truncate font-semibold sm:max-w-none">{r.name}</span>
             <span className="block text-xs text-muted">
-              <PosTag pos={r.pos} className="mr-1" />
+              <PosTags player={r} className="mr-1 align-middle" />
               {r.team} {week ? `${r.games} ${r.games === 1 ? 'game' : 'games'}` : `${r.home ? 'vs' : 'at'} ${r.opp}`}
               {(r.injury_status || r.out) && <span className="ml-1.5 font-semibold text-leather">{INJURY[r.injury_status] || r.injury_status || 'OUT'}</span>}
               {week && r.out_games > 0 && !r.out && <span className="ml-1 text-leather">misses {r.out_games}</span>}

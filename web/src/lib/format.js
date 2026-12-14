@@ -22,12 +22,14 @@ export const ago = (ts) => {
 export const INJURY = { Out: 'OUT', DTD: 'DTD', GTD: 'GTD', Questionable: 'Q', Doubtful: 'D', Probable: 'P', IR: 'IR', Sus: 'SUS', Suspended: 'SUS' }
 
 export const POS_COLOR = {
-  PG: 'bg-sky-100 text-sky-800',
-  SG: 'bg-indigo-100 text-indigo-800',
-  G: 'bg-blue-100 text-blue-800',
-  SF: 'bg-emerald-100 text-emerald-800',
-  PF: 'bg-lime-100 text-lime-800',
-  F: 'bg-teal-100 text-teal-800',
-  C: 'bg-rose-100 text-rose-800',
-  UTIL: 'bg-slate-200 text-slate-700',
+  PG: 'bg-[#E5484D] text-white',
+  G: 'bg-[linear-gradient(90deg,#E5484D_50%,#F58A2E_50%)] text-white',
+  SG: 'bg-[#F58A2E] text-white',
+  SF: 'bg-[#2FA35A] text-white',
+  F: 'bg-[linear-gradient(90deg,#3B7DD8_50%,#2FA35A_50%)] text-white',
+  PF: 'bg-[#3B7DD8] text-white',
+  C: 'bg-[#E25BA8] text-white',
+  UTIL: 'bg-[#8B5CC7] text-white',
 }
+
+export const positionsOf = (r) => (r.positions?.length ? r.positions : r.pos ? [r.pos] : [])
