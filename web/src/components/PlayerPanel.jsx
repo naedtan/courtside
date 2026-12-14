@@ -29,7 +29,7 @@ export default function PlayerPanel({ id, projection: p, history: info, onClose 
           <div className="min-w-0">
             <h2 className="truncate font-display text-4xl font-extrabold leading-none tracking-tight">{name}</h2>
             <p className="mt-1 text-muted">
-              {p ? `${p.pos} ${p.team} ${p.home ? 'vs' : 'at'} ${p.opp}` : 'Not on this slate'}
+              {p ? `${p.pos} ${p.team} ${p.home ? 'vs' : 'at'} ${p.opp}` : 'No game this day'}
               {p?.injury_status && <span className="ml-2 font-semibold text-leather">{INJURY[p.injury_status] || p.injury_status}</span>}
             </p>
           </div>

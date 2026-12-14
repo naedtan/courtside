@@ -13,7 +13,7 @@ const tip = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', min
   .replace(/\s?([AP])M/i, (_, x) => x.toLowerCase())
 const tipTitle = (iso) => `Tip-off ${new Date(iso).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`
 
-export default function MatchupView({ meta, weeks, league, base, weights, onSignIn }) {
+export default function MatchupView({ meta, weeks, league, base, weights, onPickLeague }) {
   const [weekIdx, setWeekIdx] = useState(0)
   const week = weeks?.[weekIdx]
   const [modeOverride, setMode] = useState(null)
@@ -26,9 +26,9 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
 
   if (!league?.userId) {
     return (
-      <Notice title="Sign in with your Sleeper username to see your matchup">
-        <button onClick={onSignIn} className="font-semibold text-lane underline underline-offset-4">Sign in</button>
-        {' '}and pick your league. Your team and this week&apos;s opponent load from Sleeper.
+      <Notice title="Pick your Sleeper league to see your matchup">
+        <button onClick={onPickLeague} className="font-semibold text-lane underline underline-offset-4">Pick your league</button>
+        {' '}with your Sleeper username. Your team and this week&apos;s opponent load from Sleeper.
       </Notice>
     )
   }
@@ -65,7 +65,7 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
         <TeamPanel team={me} week={week} lockIn={lockIn} side="me" />
         {opp ? <TeamPanel team={opp} week={week} lockIn={lockIn} side="opp" /> : <p className="text-muted">No opponent this week.</p>}
       </div>
-      <p className="mt-6 max-w-3xl text-sm text-muted">
+      <p className="mt-6 max-w-[68ch] text-sm text-muted">
         {lockIn
           ? 'Each player is worth what you can expect if you lock a finished game only when it beats what is still to come. Lock or pass shows that call for the latest game.'
           : 'Each player is worth their finished games plus the projections for games left.'}{' '}
@@ -193,7 +193,7 @@ function TeamPanel({ team, week, lockIn, side }) {
               )}
               {g.rows.map((r, i) => (
                 <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
-                  <td className={`py-1.5 pl-4 text-xs font-bold ${GROUPS[g.key].slot}`}>{g.key === 'start' ? <PosTag pos={r.slot} className="text-[11px]" /> : r.slot}</td>
+                  <td className={`py-1.5 pl-4 text-xs font-semibold ${GROUPS[g.key].slot}`}>{g.key === 'start' ? <PosTag pos={r.slot} /> : r.slot}</td>
                   <PlayerCell r={r} />
                   <WeekCell r={r} lockIn={lockIn} />
                   <DayCells r={r} />
@@ -213,15 +213,15 @@ function Cell({ c, quiet = false }) {
   return (
     <td className="px-0.5 py-1 text-center">
       <span className={`block rounded px-1 py-0.5 ${ring}`}>
-        <span className="block text-[10px] font-semibold">{c.opp}</span>
-        {c.time && <span className="block text-[9px] leading-tight text-muted" title={tipTitle(c.time)}>{tip(c.time)}</span>}
+        <span className="block text-[11px] font-semibold">{c.opp}</span>
+        {c.time && <span className="block text-[11px] leading-tight text-muted" title={tipTitle(c.time)}>{tip(c.time)}</span>}
         {c.actual != null ? <span className="block font-semibold">{one(c.actual)}</span>
           : c.dnp ? <span className="block text-[11px] text-leather">DNP</span>
             : c.out ? <span className="block text-[11px] font-semibold text-leather">OUT</span>
               : (
                 <>
                   <span className={`block text-muted ${c.rough ? 'italic' : ''}`}>{one(Math.round(c.proj * 10) / 10)}</span>
-                  {c.sleeper != null && <span className="block text-[10px] font-semibold leading-none text-sleeper" title="Sleeper's projection">{one(c.sleeper)}</span>}
+                  {c.sleeper != null && <span className="block text-[11px] font-semibold leading-none text-sleeper" title="Sleeper's projection">{one(c.sleeper)}</span>}
                 </>
               )}
       </span>

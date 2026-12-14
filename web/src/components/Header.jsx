@@ -51,14 +51,14 @@ export default function Header({ meta, days, hasWeek, date, onDate, tab, onTab, 
 
 function RefreshControl({ generatedAt, refresh, onRefresh }) {
   if (refresh.phase === 'running') {
-    return <span role="status" className="text-muted">Updating projections, about 3 to 5 minutes…</span>
+    return <span role="status" className="text-muted">Refreshing projections, about 3 to 5 minutes…</span>
   }
   return (
     <span className="flex items-center gap-2">
       <span className={`hidden md:inline ${refresh.phase === 'error' ? 'text-leather' : 'text-muted'}`} role="status">
         {refresh.phase === 'error'
           ? refresh.text
-          : refresh.phase === 'done' ? 'Projections updated.' : `Updated ${ago(generatedAt)}`}
+          : refresh.phase === 'done' ? 'Projections refreshed.' : `Updated ${ago(generatedAt)}`}
         {refresh.url && <a href={refresh.url} className="ml-1 underline">Open</a>}
       </span>
       <button onClick={onRefresh} className="rounded border border-rule bg-paper px-2.5 py-1 font-semibold hover:border-lane">
