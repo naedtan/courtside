@@ -85,7 +85,7 @@ function WinBar({ me, opp, chance }) {
           <p className="font-display text-5xl font-extrabold leading-none">{one(me.total.value)}</p>
         </div>
         <p className="pb-1 text-center font-display text-xl font-bold">
-          <span className={pct >= 50 ? 'text-lane' : 'text-leather'}>{pct}%</span>
+          <span className={pct >= 50 ? 'text-lane' : 'text-ink'}>{pct}%</span>
           <span className="block font-sans text-xs font-normal text-muted">chance to win</span>
         </p>
         <div className="text-right">
@@ -93,7 +93,7 @@ function WinBar({ me, opp, chance }) {
           <p className="font-display text-5xl font-extrabold leading-none">{one(opp.total.value)}</p>
         </div>
       </div>
-      <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-leather/70" role="img" aria-label={`${pct}% chance to win`}>
+      <div className="mt-3 flex h-2 overflow-hidden rounded-full bg-rule" role="img" aria-label={`${pct}% chance to win`}>
         <div className="bg-lane transition-[width] duration-500" style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -103,7 +103,7 @@ function WinBar({ me, opp, chance }) {
 const GROUPS = {
   start: { row: '', slot: 'text-ink' },
   bench: { row: 'text-muted', slot: 'text-muted' },
-  ir: { row: 'bg-leather-soft/40 text-muted', slot: 'text-leather' },
+  ir: { row: 'text-muted', slot: 'text-muted' },
 }
 
 const GROUP_NOTE = { ir: "Injured reserve, can't play while here" }
@@ -146,7 +146,7 @@ function WeekCell({ r, lockIn, align = 'right' }) {
     <td className={align === 'right' ? 'pr-2 text-right' : 'pl-2 text-left'}>
       <span className={`font-display text-lg font-bold ${starter ? 'text-ink' : ''}`}>{one(Math.round(r.value * 10) / 10)}</span>
       {lockIn && r.advice && starter && (
-        <span className={`block text-[11px] font-semibold ${r.advice === 'Lock' ? 'text-leather' : 'text-muted'}`}>{r.advice}</span>
+        <span className={`block text-[11px] font-semibold ${r.advice === 'Lock' ? 'text-lane' : 'text-muted'}`}>{r.advice}</span>
       )}
       {lockIn && r.locked && <span className="block text-[11px] font-semibold text-lane">Locked</span>}
     </td>
@@ -165,11 +165,11 @@ function TeamPanel({ team, week, lockIn, side }) {
   const pts = (x) => one(Math.round(x * 10) / 10)
   return (
     <section aria-label={team.name} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-paper">
-      <header className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 px-4 py-3 ${side === 'me' ? 'border-lane' : 'border-leather'}`}>
+      <header className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 px-4 py-3 ${side === 'me' ? 'border-lane' : 'border-ink'}`}>
         <h2 className="font-display text-2xl font-bold">{team.name}</h2>
         <p className="flex gap-5 text-sm text-muted">
           <span>{lockIn ? 'Locked' : 'Scored'} <span className="font-display text-lg font-bold text-ink tabular">{pts(lockIn ? locked : team.sofar)}</span></span>
-          <span>Projected <span className={`font-display text-lg font-bold tabular ${side === 'me' ? 'text-lane' : 'text-leather'}`}>{pts(team.total.value)}</span></span>
+          <span>Projected <span className={`font-display text-lg font-bold tabular ${side === 'me' ? 'text-lane' : 'text-ink'}`}>{pts(team.total.value)}</span></span>
         </p>
       </header>
       <div className="overflow-x-auto">
@@ -209,7 +209,7 @@ function TeamPanel({ team, week, lockIn, side }) {
 
 function Cell({ c, quiet = false }) {
   if (!c) return <td className="text-center text-rule">–</td>
-  const ring = c.locked ? (quiet ? 'bg-lane-soft text-lane' : 'bg-lane text-paper') : c.suggest ? 'ring-2 ring-inset ring-leather' : ''
+  const ring = c.locked ? (quiet ? 'bg-lane-soft text-lane' : 'bg-lane text-paper') : c.suggest ? 'ring-2 ring-inset ring-lane' : ''
   return (
     <td className="px-0.5 py-1 text-center">
       <span className={`block rounded px-1 py-0.5 ${ring}`}>

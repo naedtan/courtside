@@ -22,14 +22,14 @@ export const ago = (ts) => {
 export const INJURY = { Out: 'OUT', DTD: 'DTD', GTD: 'GTD', Questionable: 'Q', Doubtful: 'D', Probable: 'P', IR: 'IR', Sus: 'SUS', Suspended: 'SUS' }
 
 export const POS_COLOR = {
-  PG: 'bg-[#E5484D] text-white',
-  G: 'bg-[linear-gradient(90deg,#E5484D_50%,#F58A2E_50%)] text-white',
-  SG: 'bg-[#F58A2E] text-white',
-  SF: 'bg-[#2FA35A] text-white',
-  F: 'bg-[linear-gradient(90deg,#3B7DD8_50%,#2FA35A_50%)] text-white',
-  PF: 'bg-[#3B7DD8] text-white',
-  C: 'bg-[#E25BA8] text-white',
-  UTIL: 'bg-[#8B5CC7] text-white',
+  PG: 'bg-[#F8D4D4] text-[#8F2626]',
+  G: 'bg-[linear-gradient(90deg,#F8D4D4_50%,#FBE0C8_50%)] text-[#83381C]',
+  SG: 'bg-[#FBE0C8] text-[#8A4512]',
+  SF: 'bg-[#D2EDD9] text-[#22653A]',
+  F: 'bg-[linear-gradient(90deg,#D5E3F7_50%,#D2EDD9_50%)] text-[#24525F]',
+  PF: 'bg-[#D5E3F7] text-[#24508F]',
+  C: 'bg-[#F7D6E8] text-[#8C2D63]',
+  UTIL: 'bg-[#E4DAF3] text-[#553A85]',
 }
 
 export const positionsOf = (r) => (r.positions?.length ? r.positions : r.pos ? [r.pos] : [])
