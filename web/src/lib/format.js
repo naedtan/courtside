@@ -20,3 +20,14 @@ export const ago = (ts) => {
 }
 
 export const INJURY = { Out: 'OUT', DTD: 'DTD', GTD: 'GTD', Questionable: 'Q', Doubtful: 'D', Probable: 'P', IR: 'IR', Sus: 'SUS', Suspended: 'SUS' }
+
+export const POS_COLOR = {
+  PG: 'bg-sky-100 text-sky-800',
+  SG: 'bg-indigo-100 text-indigo-800',
+  G: 'bg-blue-100 text-blue-800',
+  SF: 'bg-emerald-100 text-emerald-800',
+  PF: 'bg-lime-100 text-lime-800',
+  F: 'bg-teal-100 text-teal-800',
+  C: 'bg-rose-100 text-rose-800',
+  UTIL: 'bg-slate-200 text-slate-700',
+}

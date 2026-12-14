@@ -1,6 +1,6 @@
 import { ago, dayName } from '../lib/format'
 
-export default function Header({ meta, days, date, onDate, tab, onTab, onOpenScoring, scoringName, refresh, onRefresh }) {
+export default function Header({ meta, days, hasWeek, date, onDate, tab, onTab, onOpenScoring, scoringName, refresh, onRefresh }) {
   return (
     <header className="sticky top-0 z-30 border-b border-rule bg-chalk/95 backdrop-blur">
       <div className={`mx-auto flex flex-wrap ${tab === 'matchup' ? 'max-w-[1640px]' : 'max-w-[1280px]'} items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-8`}>
@@ -9,14 +9,23 @@ export default function Header({ meta, days, date, onDate, tab, onTab, onOpenSco
           Courtside
         </a>
         <nav aria-label="View" className="flex gap-1 border-r border-rule pr-4">
-          {[['slate', 'Slate'], ['matchup', 'Matchup']].map(([id, label]) => (
+          {[['projections', 'Projections'], ['matchup', 'Matchup']].map(([id, label]) => (
             <button key={id} onClick={() => onTab(id)} aria-current={tab === id ? 'page' : undefined}
               className={`rounded px-2.5 py-1 text-sm ${tab === id ? 'font-semibold text-ink underline decoration-leather decoration-2 underline-offset-[6px]' : 'text-muted hover:text-ink'}`}>
               {label}
             </button>
           ))}
         </nav>
-        {tab === 'slate' && <nav aria-label="Day" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto">
+        {tab === 'projections' && <nav aria-label="Day" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto">
+          {hasWeek && (
+            <button
+              onClick={() => onDate('week')}
+              aria-current={date === 'week' ? 'date' : undefined}
+              className={`mr-2 shrink-0 rounded px-2.5 py-1 text-sm ${date === 'week' ? 'bg-ink font-semibold text-chalk' : 'text-muted hover:bg-paper hover:text-ink'}`}
+            >
+              Week
+            </button>
+          )}
           {days.map((d) => (
             <button
               key={d.date}
