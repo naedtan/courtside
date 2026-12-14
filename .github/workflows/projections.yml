@@ -67,3 +67,12 @@ jobs:
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
           vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+      - name: Send phone alerts
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SLEEPER_LEAGUE_ID: ${{ vars.SLEEPER_LEAGUE_ID }}
+          SLEEPER_USERNAME: ${{ vars.SLEEPER_USERNAME }}
+          ALERT_TZ: ${{ vars.ALERT_TZ || 'Asia/Bangkok' }}
+        run: python pipeline/alerts.py
