@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import Headshot from './Headshot'
+import PosTag from './PosTag'
 import { INJURY, one } from '../lib/format'
 
 const STAT_COLS = [
@@ -10,7 +11,7 @@ const POSITIONS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']]
 const norm = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const value = (r, key) => (key === 'minutes' || key === 'fpts' || key === 'sleeper_fpts' ? r[key] : key === 'edge' ? r.fpts - (r.sleeper_fpts ?? r.fpts) : r.stats?.[key]) ?? -Infinity
 
-export default function SlateTable({ rows, games, selectedId, onSelect }) {
+export default function RankingTable({ rows, games, week = false, selectedId, onSelect }) {
   const [query, setQuery] = useState('')
   const [game, setGame] = useState(null)
   const [pos, setPos] = useState(null)
@@ -22,7 +23,7 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
       .filter((r) => !game || r.game_id === game)
       .filter((r) => !pos || (r.pos || '').includes(pos))
       .filter((r) => !q || norm(`${r.name} ${r.team}`).includes(q))
-      .sort((a, b) => sort.dir * (value(a, sort.key) - value(b, sort.key)))
+      .sort((a, b) => (a.out - b.out) || sort.dir * (value(a, sort.key) - value(b, sort.key)))
   }, [rows, game, pos, query, sort])
 
   const hasSleeper = rows.some((r) => r.sleeper_fpts != null)
@@ -30,7 +31,7 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
   const sortBy = (key) => setSort((s) => (s.key === key ? { key, dir: -s.dir } : { key, dir: -1 }))
 
   return (
-    <section aria-label="Projections">
+    <section aria-label="Rankings">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <input
           type="search"
@@ -62,6 +63,7 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
         <table className="w-full text-sm tabular">
           <thead>
             <tr className="border-b-2 border-ink text-left">
+              <th className="w-8 py-2 pr-2 text-right font-semibold">#</th>
               <th className="py-2 pr-3 font-semibold">Player</th>
               <Th sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">Projected points</Th>
               {STAT_COLS.map(([k, label]) => <Th key={k} sort={sort} onSort={sortBy} k={k} className="hidden lg:table-cell">{label}</Th>)}
@@ -70,13 +72,13 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
           </thead>
           <tbody>
             {shown.map((r) => (
-              <Row key={r.player_id} r={r} max={max} hasSleeper={hasSleeper} selected={r.player_id === selectedId} onSelect={onSelect} />
+              <Row key={r.player_id} r={r} rank={r.out ? null : shown.indexOf(r) + 1} week={week} max={max} hasSleeper={hasSleeper} selected={r.player_id === selectedId} onSelect={onSelect} />
             ))}
           </tbody>
         </table>
         {shown.length === 0 && (
           <p className="py-8 text-muted">
-            {rows.length ? 'No players match. Clear the search or filters to see everyone.' : 'No players are projected for this day.'}
+            {rows.length ? 'No players match. Clear the search or filters to see everyone.' : `No players are projected for this ${week ? 'week' : 'day'}.`}
           </p>
         )}
       </div>
@@ -88,28 +90,31 @@ export default function SlateTable({ rows, games, selectedId, onSelect }) {
   )
 }
 
-function Row({ r, max, hasSleeper, selected, onSelect }) {
+function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
   const pct = (x) => `${(Math.max(0, x) / max) * 100}%`
   const edge = r.sleeper_fpts == null ? null : r.fpts - r.sleeper_fpts
   return (
     <tr
       onClick={() => onSelect(r.player_id)}
-      className={`cursor-pointer border-b border-rule ${selected ? 'bg-lane-soft' : 'hover:bg-paper'}`}
+      className={`cursor-pointer border-b border-rule ${selected ? 'bg-lane-soft' : 'hover:bg-paper'} ${r.out ? 'text-muted' : ''}`}
     >
+      <td className="py-2 pr-2 text-right font-semibold text-muted">{rank ?? '–'}</td>
       <td className="py-2 pr-3">
         <button onClick={(e) => { e.stopPropagation(); onSelect(r.player_id) }} className="flex items-center gap-3 text-left">
           <Headshot id={r.player_id} name={r.name} />
           <span className="min-w-0">
             <span className="block max-w-[150px] truncate font-semibold sm:max-w-none">{r.name}</span>
             <span className="block text-xs text-muted">
-              {r.pos} {r.team} {r.home ? 'vs' : 'at'} {r.opp}
-              {r.injury_status && <span className="ml-1.5 font-semibold text-leather">{INJURY[r.injury_status] || r.injury_status}</span>}
+              <PosTag pos={r.pos} className="mr-1" />
+              {r.team} {week ? `${r.games} ${r.games === 1 ? 'game' : 'games'}` : `${r.home ? 'vs' : 'at'} ${r.opp}`}
+              {(r.injury_status || r.out) && <span className="ml-1.5 font-semibold text-leather">{INJURY[r.injury_status] || r.injury_status || 'OUT'}</span>}
+              {week && r.out_games > 0 && !r.out && <span className="ml-1 text-leather">misses {r.out_games}</span>}
             </span>
           </span>
         </button>
       </td>
       <td className="px-1.5">
-        <div className="flex items-center gap-3">
+        {r.out ? <span className="block w-10 text-right font-semibold text-leather">Out</span> : <div className="flex items-center gap-3">
           <span className="w-10 text-right">
             <span className="block font-display text-xl font-bold leading-tight">{one(r.fpts)}</span>
             {r.sleeper_fpts != null && (
@@ -123,10 +128,10 @@ function Row({ r, max, hasSleeper, selected, onSelect }) {
             )}
             <div className="absolute top-0 h-5 w-[3px] -translate-x-1/2 rounded-sm bg-leather" style={{ left: pct(r.fpts) }} />
           </div>
-        </div>
+        </div>}
       </td>
       {STAT_COLS.map(([k]) => (
-        <td key={k} className="hidden px-1.5 text-right lg:table-cell">{(k === 'minutes' ? r.minutes : r.stats?.[k])?.toFixed(1)}</td>
+        <td key={k} className="hidden px-1.5 text-right lg:table-cell">{r.out ? '' : (k === 'minutes' ? r.minutes : r.stats?.[k])?.toFixed(1)}</td>
       ))}
       {hasSleeper && <td className={`hidden px-1.5 text-right md:table-cell ${edge > 2 ? 'font-semibold text-lane' : edge < -2 ? 'text-leather' : 'text-muted'}`}>
         {edge == null ? '' : `${edge > 0 ? '+' : ''}${one(edge)}`}
