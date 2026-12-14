@@ -90,54 +90,49 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
 
 function RecentChart({ games, line, upcoming }) {
   const past = [...games].reverse()
-  const max = Math.max(10, line || 0, ...past.map((g) => g.fpts), ...upcoming.map((g) => g.ceiling || 0)) * 1.1
+  const max = Math.max(10, line || 0, ...past.map((g) => g.fpts), ...upcoming.map((g) => g.fpts)) * 1.1
   const pct = (x) => `${(Math.max(x, 0) / max) * 100}%`
-  const at = (g) => `${g.home ? 'vs' : 'at'} ${g.opp}`
+  const at = (g) => `${g.home ? '' : '@'}${g.opp}`
   return (
-    <div className="mt-4 flex items-stretch gap-2">
-      <div className="flex min-w-0" style={{ flex: past.length }}>
-        {past.map((g) => {
-          const beat = line != null && g.fpts >= line
-          return (
-            <Column key={g.date} title={`${shortDate(g.date)} ${at(g)}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`} label={g.opp}>
-              {line != null && <div className="absolute inset-x-0 border-t border-dashed border-ink/35" style={{ bottom: pct(line) }} />}
-              <div className={`absolute bottom-0 left-1/2 w-3 -translate-x-1/2 rounded-t-full ${beat ? 'bg-ink' : 'bg-miss'}`} style={{ height: pct(g.fpts) }} />
-              <span className={`absolute left-1/2 z-10 -translate-x-1/2 bg-paper px-0.5 text-[11px] tabular ${beat ? 'font-semibold text-ink' : 'text-muted'}`} style={{ bottom: `calc(${pct(g.fpts)} + 4px)` }}>{Math.round(g.fpts)}</span>
-            </Column>
-          )
-        })}
+    <div className="mt-3 flex gap-1">
+      <div className="relative flex gap-1" style={{ flex: past.length }}>
+      {past.map((g) => (
+        <Column key={g.date} title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`} label={at(g)}>
+          <span className="relative z-10 mb-0.5 self-center bg-paper px-0.5 text-[11px] tabular text-muted">{Math.round(g.fpts)}</span>
+          <div className={`w-full rounded-t-sm ${line != null && g.fpts >= line ? 'bg-lane' : 'bg-miss'}`} style={{ height: pct(g.fpts) }} />
+        </Column>
+      ))}
+      {line != null && <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dotted border-ink/50" style={{ top: `${10 * (1 - line / max)}rem` }} />}
       </div>
-      {upcoming.length > 0 && (
-        <div className="flex min-w-0 rounded-md bg-lane-soft/50 px-1" style={{ flex: upcoming.length }}>
-          {upcoming.map((g) => (
-            <Column
-              key={g.date}
-              title={g.out ? `${shortDate(g.date)}: out` : `${shortDate(g.date)} ${at(g)}: projected ${one(g.fpts)}, likely ${one(g.floor)} to ${one(g.ceiling)}`}
-              label={new Date(g.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}
-              future
-            >
-              {g.out ? (
-                <span className="absolute inset-x-0 bottom-1 text-center text-[11px] font-semibold text-leather">Out</span>
-              ) : (
-                <>
-                  <div className="absolute left-1/2 w-1 -translate-x-1/2 rounded-full bg-lane/20" style={{ bottom: pct(g.floor), height: `calc(${pct(g.ceiling)} - ${pct(g.floor)})` }} />
-                  <div className="absolute left-1/2 h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-lane bg-paper" style={{ bottom: pct(g.fpts) }} />
-                  <span className="absolute inset-x-0 text-center text-[11px] font-semibold tabular text-lane" style={{ bottom: `calc(${pct(g.ceiling)} + 4px)` }}>{Math.round(g.fpts)}</span>
-                </>
-              )}
-            </Column>
-          ))}
-        </div>
-      )}
+      <div className="flex gap-1" style={{ flex: upcoming.length }}>
+      {upcoming.map((g) => (
+        <Column
+          key={g.date}
+          title={g.out ? `${shortDate(g.date)}: out` : `${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: projected ${one(g.fpts)}`}
+          label={at(g)}
+          day={new Date(g.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}
+        >
+          {g.out ? (
+            <span className="mb-1 text-center text-[11px] font-semibold text-leather">Out</span>
+          ) : (
+            <>
+              <span className="mb-0.5 text-center text-[11px] font-semibold tabular text-lane">{Math.round(g.fpts)}</span>
+              <div className="w-full rounded-t-sm bg-lane-soft" style={{ height: pct(g.fpts) }} />
+            </>
+          )}
+        </Column>
+      ))}
+      </div>
     </div>
   )
 }
 
-function Column({ title, label, future, children }) {
+function Column({ title, label, day, children }) {
   return (
     <div className="min-w-0 flex-1" title={title}>
-      <div className={`relative h-36 ${future ? '' : 'border-b border-rule'}`}>{children}</div>
-      <p className={`mt-2 text-center text-[11px] leading-none ${future ? 'pb-2 font-semibold text-lane' : 'text-muted'}`}>{label}</p>
+      <div className="flex h-40 flex-col justify-end border-b border-ink/40">{children}</div>
+      <p className="mt-1 text-center font-display text-[11px] font-bold leading-tight tracking-tight">{label}</p>
+      {day && <p className="text-center text-[11px] leading-tight text-muted">{day}</p>}
     </div>
   )
 }
