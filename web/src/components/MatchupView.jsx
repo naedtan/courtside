@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import PosTag, { PosTags } from './PosTag'
+import PosTag from './PosTag'
 import Headshot from './Headshot'
 import { Notice } from './States'
 import { usePlayers, useSlates } from '../lib/api'
@@ -123,9 +123,8 @@ function PlayerCell({ r, align = 'left', pad = '' }) {
       <span className={`flex items-center gap-2 py-1 ${align === 'right' ? 'flex-row-reverse text-right' : ''}`}>
         <Headshot id={r.pid} name={r.name} className="h-7 w-7 shrink-0" />
         <span className="min-w-0">
-          <span className={`block max-w-[130px] truncate font-semibold ${r.slot === 'BN' || r.slot === 'IR' ? '' : 'text-ink'}`}>{r.name}</span>
+          <span className={`block max-w-[150px] truncate font-semibold ${r.slot === 'BN' || r.slot === 'IR' ? '' : 'text-ink'}`}>{r.name}</span>
           <span className="block text-xs text-muted">
-            <PosTags player={r} className="mr-1 align-middle" />
             {r.team}
             {r.injury && (
               <span className="ml-1 font-semibold text-leather" title={r.injuryNote || undefined}>
@@ -139,16 +138,20 @@ function PlayerCell({ r, align = 'left', pad = '' }) {
   )
 }
 
-function WeekCell({ r, lockIn, align = 'right' }) {
-  if (r.empty) return <td />
-  const starter = r.slot !== 'BN' && r.slot !== 'IR'
+function SlotCell({ r, group, lockIn }) {
+  const starter = group === 'start'
   return (
-    <td className={align === 'right' ? 'pr-2 text-right' : 'pl-2 text-left'}>
-      <span className={`font-display text-lg font-bold ${starter ? 'text-ink' : ''}`}>{one(Math.round(r.value * 10) / 10)}</span>
-      {lockIn && r.advice && starter && (
-        <span className={`block text-[11px] font-semibold ${r.advice === 'Lock' ? 'text-lane' : 'text-muted'}`}>{r.advice}</span>
+    <td className={`py-1.5 pl-4 text-xs font-semibold ${GROUPS[group].slot}`}>
+      {starter ? <PosTag pos={r.slot} /> : r.slot}
+      {!r.empty && (
+        <span className={`mt-1 block text-sm font-semibold ${starter ? 'text-ink' : ''}`} title="Points this player should count for in your matchup this week">
+          {one(Math.round(r.value * 10) / 10)}
+        </span>
       )}
-      {lockIn && r.locked && <span className="block text-[11px] font-semibold text-lane">Locked</span>}
+      {lockIn && r.advice && starter && (
+        <span className={`block text-[11px] ${r.advice === 'Lock' ? 'text-lane' : 'text-muted'}`}>{r.advice}</span>
+      )}
+      {lockIn && r.locked && <span className="block text-[11px] text-lane">Locked</span>}
     </td>
   )
 }
@@ -175,27 +178,25 @@ function TeamPanel({ team, week, lockIn, side }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] table-fixed text-sm tabular">
           <colgroup>
-            <col className="w-14" /><col className="w-[150px]" /><col className="w-14" />
+            <col className="w-16" /><col className="w-[170px]" />
             {Array.from({ length: 7 }, (_, i) => <col key={i} />)}
           </colgroup>
           <thead>
             <tr className="border-b border-rule text-[11px] text-muted">
-              <th className="py-1.5 pl-4 text-left font-normal">Slot</th>
+              <th className="py-1.5 pl-4 text-left font-normal" title="Expected points sit under each slot">Slot</th>
               <th className="text-left font-normal">Player</th>
-              <th className="pr-2 text-right font-normal" title="Points this player should count for in your matchup this week">Expected</th>
               <DayHeads week={week} />
             </tr>
           </thead>
           {team.groups.map((g) => (
             <tbody key={g.key} className={g.key === 'start' ? '' : 'border-t-2 border-dashed border-rule'}>
               {GROUP_NOTE[g.key] && (
-                <tr><th colSpan={10} scope="colgroup" className={`px-4 pb-0.5 pt-2 text-left text-[11px] font-semibold ${GROUPS[g.key].slot}`}>{GROUP_NOTE[g.key]}</th></tr>
+                <tr><th colSpan={9} scope="colgroup" className={`px-4 pb-0.5 pt-2 text-left text-[11px] font-semibold ${GROUPS[g.key].slot}`}>{GROUP_NOTE[g.key]}</th></tr>
               )}
               {g.rows.map((r, i) => (
                 <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
-                  <td className={`py-1.5 pl-4 text-xs font-semibold ${GROUPS[g.key].slot}`}>{g.key === 'start' ? <PosTag pos={r.slot} /> : r.slot}</td>
+                  <SlotCell r={r} group={g.key} lockIn={lockIn} />
                   <PlayerCell r={r} />
-                  <WeekCell r={r} lockIn={lockIn} />
                   <DayCells r={r} />
                 </tr>
               ))}

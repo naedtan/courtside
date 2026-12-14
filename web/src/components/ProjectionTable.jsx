@@ -9,7 +9,7 @@ const STAT_COLS = [
 ]
 const POSITIONS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']]
 const norm = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
-const value = (r, key) => (key === 'minutes' || key === 'fpts' || key === 'sleeper_fpts' ? r[key] : key === 'edge' ? r.fpts - (r.sleeper_fpts ?? r.fpts) : r.stats?.[key]) ?? -Infinity
+const value = (r, key) => (key === 'minutes' || key === 'fpts' || key === 'sleeper_fpts' || key === 'games' ? r[key] : key === 'edge' ? r.fpts - (r.sleeper_fpts ?? r.fpts) : r.stats?.[key]) ?? -Infinity
 
 export default function ProjectionTable({ rows, games, week = false, selectedId, onSelect }) {
   const [query, setQuery] = useState('')
@@ -65,7 +65,8 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
             <tr className="border-b-2 border-ink text-left">
               <th className="w-8 py-2 pr-2 text-right font-semibold">#</th>
               <th className="py-2 pr-3 font-semibold">Player</th>
-              <Th sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">Projected points</Th>
+              {week && <Th sort={sort} onSort={sortBy} k="games" align="text-center" className="w-16">Games</Th>}
+              <Th sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">{week ? 'Lock-In points' : 'Projected points'}</Th>
               {STAT_COLS.map(([k, label]) => <Th key={k} sort={sort} onSort={sortBy} k={k} className="hidden lg:table-cell">{label}</Th>)}
               {hasSleeper && <Th sort={sort} onSort={sortBy} k="edge" className="hidden md:table-cell">vs Sleeper</Th>}
             </tr>
@@ -83,8 +84,11 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
         )}
       </div>
       <p className="mt-4 max-w-[68ch] text-sm text-muted">
-        The bar runs from a bad night (10th percentile) to a great one (90th). The orange mark is our projection. The
-        purple ring, and the small purple number under ours, is Sleeper&apos;s projection under your league&apos;s scoring.
+        {week
+          ? 'Lock-In points are what a player is worth this week if you lock the first game that beats what is still to come. More games mean more chances. The bar runs from the best bad night to the best great night among those games, and the stats are per game. '
+          : 'The bar runs from a bad night (10th percentile) to a great one (90th). '}
+        The orange mark is our projection. The purple ring, and the small purple number under ours, is Sleeper&apos;s
+        projection under your league&apos;s scoring.
       </p>
     </section>
   )
@@ -106,13 +110,14 @@ function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
             <span className="block max-w-[150px] truncate font-semibold sm:max-w-none">{r.name}</span>
             <span className="block text-xs text-muted">
               <PosTags player={r} className="mr-1 align-middle" />
-              {r.team} {week ? `${r.games} ${r.games === 1 ? 'game' : 'games'}` : `${r.home ? 'vs' : 'at'} ${r.opp}`}
+              {r.team}{week ? '' : ` ${r.home ? 'vs' : 'at'} ${r.opp}`}
               {(r.injury_status || r.out) && <span className="ml-1.5 font-semibold text-leather">{INJURY[r.injury_status] || r.injury_status || 'OUT'}</span>}
               {week && r.out_games > 0 && !r.out && <span className="ml-1 text-leather">misses {r.out_games}</span>}
             </span>
           </span>
         </button>
       </td>
+      {week && <td className="px-1.5 text-center">{r.games}</td>}
       <td className="px-1.5">
         {r.out ? <span className="block w-10 text-right font-semibold text-leather">Out</span> : <div className="flex items-center gap-3">
           <span className="w-10 text-right">
@@ -158,10 +163,10 @@ function Chips({ label, options, value, onChange }) {
   )
 }
 
-function Th({ k, sort, onSort, children, className = '' }) {
+function Th({ k, sort, onSort, children, align = 'text-right', className = '' }) {
   return (
     <th aria-sort={sort.key === k ? (sort.dir < 0 ? 'descending' : 'ascending') : undefined} className={`px-1.5 font-semibold ${className}`}>
-      <button onClick={() => onSort(k)} className={`w-full text-right ${sort.key === k ? 'text-lane' : ''}`}>
+      <button onClick={() => onSort(k)} className={`w-full ${align} ${sort.key === k ? 'text-lane' : ''}`}>
         {children}{sort.key === k ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}
       </button>
     </th>
