@@ -12,6 +12,7 @@ from model import Projector
 from scoring import RATE_STATS, SLEEPER_DEFAULT, fantasy_points, from_sleeper_league
 
 OUT = Path(__file__).parent / "projections"
+POSITION_ORDER = {"PG": 0, "SG": 1, "SF": 2, "PF": 3, "C": 4}
 OUT_STATUSES = {"Out", "IR", "Sus", "Suspended", "NA", "COV"}
 BLEND = 0.3
 SEASON = 2026
@@ -20,6 +21,10 @@ SEASON = 2026
 @lru_cache(maxsize=None)
 def _sleeper_week(season: int) -> list[dict]:
     return requests.get(f"https://api.sleeper.app/schedule/nba/regular/{season}", timeout=60).json()
+
+
+def sleeper_positions(player: dict) -> list[str]:
+    return sorted(player.get("fantasy_positions") or [], key=lambda x: POSITION_ORDER.get(x, 9))
 
 
 @lru_cache(maxsize=None)
@@ -39,7 +44,7 @@ def slate_rows(date: str, season: int):
         rows.append({"player_id": x["player_id"], "game_id": x["game_id"], "date": pd.Timestamp(date),
                      "team": x["team"], "opp": x["opponent"], "season": season,
                      "name": f"{p.get('first_name', '')} {p.get('last_name', '')}".strip(), "pos": p.get("position"),
-                     "injury_status": p.get("injury_status"), "sleeper_stats": s})
+                     "positions": sleeper_positions(p), "injury_status": p.get("injury_status"), "sleeper_stats": s})
     df = pd.DataFrame(rows).merge(games[["game_id", "team", "home"]], on=["game_id", "team"], how="left")
     for c in STAT_COLS:
         df[c] = 0.0
@@ -75,7 +80,7 @@ class SlateProjector:
         listed = slate.injury_status.notna() | (slate.min_ewm15.fillna(0) >= 12)
         slate = slate[(slate.n_prev_season >= 1) & (~slate.out | listed)].copy()
         slate.loc[slate.out, ["min_hat", "fp_hat", "sleeper_fp"]] = 0.0
-        cols = ["out", "name", "team", "opp", "pos", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct",
+        cols = ["out", "name", "team", "opp", "pos", "positions", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct",
                 "sleeper_fp", "sleeper_min", "team_out_min", "player_id", "game_id", *[f"sl_{k}" for k in RATE_STATS]]
         return slate[cols].sort_values("fp_hat", ascending=False)
 
@@ -84,7 +89,7 @@ class SlateProjector:
         for r in self.frame(date).itertuples():
             if r.out:
                 out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
-                            "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1), "out": True,
+                            "game_id": r.game_id, "pos": r.pos, "positions": r.positions, "home": bool(r.home == 1), "out": True,
                             "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
                             "sleeper_fpts": None, "sleeper_stats": None, "minutes": 0.0, "stats": {},
                             "fpts": 0.0, "floor": 0.0, "ceiling": 0.0})
@@ -95,7 +100,7 @@ class SlateProjector:
                 lr = self.last_rates.loc[r.player_id]
                 stats = {k: round(float(lr[f"r_{k}"] * r.min_hat), 2) for k in RATE_STATS}
             out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
-                        "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1),
+                        "game_id": r.game_id, "pos": r.pos, "positions": r.positions, "home": bool(r.home == 1),
                         "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
                         "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
                         "sleeper_stats": {k: round(float(getattr(r, f"sl_{k}")), 2) for k in RATE_STATS}

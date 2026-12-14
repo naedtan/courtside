@@ -18,7 +18,7 @@ import requests  # noqa: E402
 
 import fetch  # noqa: E402
 from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
-from project import SlateProjector  # noqa: E402
+from project import SlateProjector, sleeper_positions  # noqa: E402
 from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
 
 # Sleeper names a season by its starting year: 2026 is the 2026-27 season.
@@ -144,15 +144,17 @@ def weeks(sched: list[dict], today: str, times_for=None) -> list[dict]:
     return out
 
 
-def injuries(sched: list[dict], today: str) -> dict:
+def player_status(sched: list[dict], today: str) -> dict:
     path = fetch.DATA / str(SEASON) / f"proj_w{current_week(sched, today)}.json"
     if not path.exists():
         return {}
     out = {}
     for x in json.loads(path.read_text()):
         p = x.get("player") or {}
+        status = {"positions": sleeper_positions(p)}
         if p.get("injury_status"):
-            out[str(x["player_id"])] = {"injury": p["injury_status"], "injury_note": p.get("injury_body_part")}
+            status |= {"injury": p["injury_status"], "injury_note": p.get("injury_body_part")}
+        out[str(x["player_id"])] = status
     return out
 
 
@@ -209,9 +211,9 @@ def main() -> None:
 
     sched = raw_schedule()
     history = player_history(games, score["weights"])
-    for pid, inj in injuries(sched, today).items():
+    for pid, status in player_status(sched, today).items():
         if pid in history:
-            history[pid].update(inj)
+            history[pid].update(status)
     write("players.json", history)
     write("weeks.json", weeks(sched, today))
     write("meta.json", {
