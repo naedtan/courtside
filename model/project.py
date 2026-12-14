@@ -100,3 +100,28 @@ if __name__ == "__main__":
         df = project(a.date, w)
         df.to_csv(OUT / f"{a.date}.csv", index=False)
         print(df.head(25).round(1).to_string(index=False))
+
+
+def project_slate(date: str, scoring: dict | None = None) -> list[dict]:
+    """Interface for the web backend. Player ids are Sleeper ids (names and teams included for mapping).
+
+    floor / ceiling are the 10th / 90th percentiles, from backtest residuals that scale with the projection
+    (residual SD is about 0.13 x projection + 4.3 fantasy points).
+    """
+    weights = scoring or SLEEPER_DEFAULT
+    hist = load_games()
+    hist = hist[hist.date < pd.Timestamp(date)]
+    df = project(date, weights)
+    feats = add_features(hist, weights)
+    last_rates = feats.sort_values("date").groupby("player_id").tail(1).set_index("player_id")
+    out = []
+    for r in df.itertuples():
+        sd = 0.13 * r.fp_hat + 4.3
+        stats = {}
+        if r.player_id in last_rates.index:
+            lr = last_rates.loc[r.player_id]
+            stats = {k: round(float(lr[f"r_{k}"] * r.min_hat), 2) for k in ("pts", "reb", "ast", "stl", "blk", "to", "tpm")}
+        out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
+                    "minutes": round(float(r.min_hat), 1), "stats": stats, "fpts": round(float(r.fp_hat), 1),
+                    "floor": round(max(0.0, r.fp_hat - 1.28 * sd), 1), "ceiling": round(r.fp_hat + 1.28 * sd, 1)})
+    return out
