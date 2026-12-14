@@ -144,7 +144,7 @@ function SlotCell({ r, group, lockIn }) {
     <td className={`py-1.5 pl-4 text-xs font-semibold ${GROUPS[group].slot}`}>
       {starter ? <PosTag pos={r.slot} /> : r.slot}
       {!r.empty && (
-        <span className={`mt-0.5 block font-display text-lg font-bold leading-tight ${starter ? 'text-ink' : ''}`} title="Points this player should count for in your matchup this week">
+        <span className={`mt-1 block text-sm font-semibold ${starter ? 'text-ink' : ''}`} title="Points this player should count for in your matchup this week">
           {one(Math.round(r.value * 10) / 10)}
         </span>
       )}

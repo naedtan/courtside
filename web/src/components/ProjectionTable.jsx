@@ -117,7 +117,7 @@ function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
           </span>
         </button>
       </td>
-      {week && <td className="px-1.5 text-right font-semibold">{r.games}</td>}
+      {week && <td className="px-1.5 text-right">{r.games}</td>}
       <td className="px-1.5">
         {r.out ? <span className="block w-10 text-right font-semibold text-leather">Out</span> : <div className="flex items-center gap-3">
           <span className="w-10 text-right">
