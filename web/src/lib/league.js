@@ -19,6 +19,7 @@ export async function findLeagues(username, season) {
   const leagues = (await sleeper(`/user/${user.user_id}/leagues/nba/${season}`)) || []
   return {
     username: user.display_name || username.trim(),
+    userId: user.user_id,
     leagues: leagues.map((l) => {
       const s = l.scoring_settings || {}
       return {

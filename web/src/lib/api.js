@@ -35,3 +35,11 @@ export const startRefresh = () => getJSON('/api/refresh', { method: 'POST' })
 export const refreshStatus = () => getJSON('/api/refresh', { cache: 'no-store' })
 
 export const headshot = (id) => `https://sleepercdn.com/content/nba/players/thumb/${id}.jpg`
+
+export const useWeeks = (version) =>
+  useQuery({
+    queryKey: ['weeks', version],
+    queryFn: () => getJSON(`/data/weeks.json?v=${version}`),
+    enabled: !!version,
+    staleTime: Infinity,
+  })

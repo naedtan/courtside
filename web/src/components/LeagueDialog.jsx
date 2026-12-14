@@ -33,7 +33,7 @@ export default function LeagueDialog({ open, onClose, season, league, onChoose, 
   }
 
   const choose = (l) => {
-    onChoose({ username: found.username, id: l.id, name: l.name, weights: l.weights, ignored: l.ignored })
+    onChoose({ username: found.username, userId: found.userId, id: l.id, name: l.name, weights: l.weights, ignored: l.ignored })
     onClose()
   }
 
