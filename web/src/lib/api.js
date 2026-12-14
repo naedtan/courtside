@@ -9,13 +9,13 @@ async function getJSON(path, init) {
   return res.json()
 }
 
-export const fetchMeta = () => getJSON('/data/meta.json', { cache: 'no-store' })
+export const fetchMeta = () => getJSON(`${__DATA_URL__}/meta.json`, { cache: 'no-store' })
 
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: fetchMeta, refetchInterval: 10 * 60_000 })
 
 const dataQuery = (file, version, enabled = true) => ({
   queryKey: ['data', file, version],
-  queryFn: () => getJSON(`/data/${file}?v=${version}`),
+  queryFn: () => getJSON(`${__DATA_URL__}/${file}?v=${version}`),
   enabled: !!version && enabled,
   staleTime: Infinity,
 })

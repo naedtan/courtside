@@ -1,0 +1,9 @@
+{
+  "git": { "deploymentEnabled": { "main": false } },
+  "headers": [
+    {
+      "source": "/data/(.*)",
+      "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+    }
+  ]
+}
