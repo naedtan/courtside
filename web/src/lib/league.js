@@ -45,16 +45,16 @@ export function gamePoints(g, w) {
   return Math.round(total * 10) / 10
 }
 
-const LINEAR = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm']
+const PROJECTED = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td', 'bonus_pt_40p', 'bonus_pt_50p']
 
 export function rescore(row, base, w) {
   let delta = 0
   let sleeperDelta = 0
-  for (const k of LINEAR) {
+  for (const k of PROJECTED) {
     delta += ((w[k] || 0) - (base[k] || 0)) * (row.stats?.[k] || 0)
     sleeperDelta += ((w[k] || 0) - (base[k] || 0)) * (row.sleeper_stats?.[k] || 0)
   }
-  const same = LINEAR.every((k) => (w[k] || 0) === (base[k] || 0))
+  const same = PROJECTED.every((k) => (w[k] || 0) === (base[k] || 0))
   const r1 = (x) => Math.round(x * 10) / 10
   return {
     ...row,
