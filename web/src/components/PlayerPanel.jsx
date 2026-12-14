@@ -48,7 +48,6 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
         {info && (
           <>
             <section className="mt-8">
-              <h3 className="font-display text-2xl font-bold">Last {info.games.length} games{upcoming.length > 0 && ', then this week'}</h3>
               <RecentChart games={info.games} line={p?.fpts} upcoming={upcoming} />
             </section>
 
@@ -109,7 +108,7 @@ function RecentChart({ games, line, upcoming }) {
           {g.out ? (
             <span className="mb-1 text-center text-[11px] font-semibold text-leather">Out</span>
           ) : (
-            <Bar value={g.fpts} max={max} className="bg-lane-soft text-lane" />
+            <Bar value={g.fpts} max={max} className="border-2 border-b-0 border-dotted border-lane/70 text-lane" />
           )}
         </Column>
       ))}
