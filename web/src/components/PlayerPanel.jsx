@@ -4,7 +4,7 @@ import Headshot from './Headshot'
 
 const STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tpm', '3-pointers'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers']]
 
-export default function PlayerPanel({ id, projection: p, history: info, onClose }) {
+export default function PlayerPanel({ id, projection: p, history: info, upcoming = [], onClose }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -48,8 +48,8 @@ export default function PlayerPanel({ id, projection: p, history: info, onClose 
         {info && (
           <>
             <section className="mt-8">
-              <h3 className="font-display text-2xl font-bold">Last {info.games.length} games</h3>
-              <RecentChart games={info.games} line={p?.fpts} />
+              <h3 className="font-display text-2xl font-bold">Last {info.games.length} games{upcoming.length > 0 && ', then this week'}</h3>
+              <RecentChart games={info.games} line={p?.fpts} upcoming={upcoming} />
             </section>
 
             <section className="mt-8">
@@ -88,27 +88,56 @@ export default function PlayerPanel({ id, projection: p, history: info, onClose 
   )
 }
 
-function RecentChart({ games, line }) {
-  const rows = [...games].reverse()
-  const max = Math.max(10, line || 0, ...rows.map((g) => g.fpts)) * 1.1
+function RecentChart({ games, line, upcoming }) {
+  const past = [...games].reverse()
+  const max = Math.max(10, line || 0, ...past.map((g) => g.fpts), ...upcoming.map((g) => g.ceiling || 0)) * 1.08
+  const pct = (x) => `${(Math.max(x, 0) / max) * 100}%`
   return (
-    <div className="mt-3">
-      <div className="relative flex h-40 items-end gap-1 border-b border-ink/40">
-        {rows.map((g) => (
-          <div key={g.date} className="flex h-full flex-1 flex-col justify-end" title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`}>
-            <span className="mb-0.5 text-center text-[11px] tabular text-muted">{Math.round(g.fpts)}</span>
-            <div className="w-full rounded-t-sm bg-miss" style={{ height: `${(Math.max(g.fpts, 0) / max) * 100}%` }} />
+    <div className="mt-3 flex">
+      <div className="flex min-w-0" style={{ flex: past.length }}>
+        {past.map((g) => (
+          <Column key={g.date} title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`} label={`${g.home ? '' : '@'}${g.opp}`}>
+            <span className="absolute left-1/2 z-10 -translate-x-1/2 bg-paper px-0.5 text-[11px] tabular text-muted" style={{ bottom: `calc(${pct(g.fpts)} + 2px)` }}>{Math.round(g.fpts)}</span>
+            <div className={`absolute inset-x-[2px] bottom-0 rounded-t-sm ${line != null && g.fpts >= line ? 'bg-lane' : 'bg-miss'}`} style={{ height: pct(g.fpts) }} />
+            {line != null && <div className="absolute inset-x-0 border-t-2 border-dotted border-ink/70" style={{ bottom: pct(line) }} />}
+          </Column>
+        ))}
+      </div>
+      {upcoming.length > 0 && (
+        <>
+          <div className="mx-1 w-px self-stretch bg-ink/30" />
+          <div className="flex min-w-0" style={{ flex: upcoming.length }}>
+            {upcoming.map((g) => (
+              <Column
+                key={g.date}
+                title={g.out ? `${shortDate(g.date)}: out` : `${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: projected ${one(g.fpts)}, likely ${one(g.floor)} to ${one(g.ceiling)}`}
+                label={`${g.home ? '' : '@'}${g.opp}`}
+                day={new Date(g.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}
+              >
+                {g.out ? (
+                  <span className="absolute inset-x-0 bottom-1 text-center text-[11px] font-semibold text-leather">Out</span>
+                ) : (
+                  <>
+                    <span className="absolute inset-x-0 text-center text-[11px] font-semibold tabular text-lane" style={{ bottom: `calc(${pct(g.ceiling)} + 2px)` }}>{Math.round(g.fpts)}</span>
+                    <div className="absolute inset-x-[2px] bottom-0 rounded-t-sm border-2 border-b-0 border-dotted border-lane bg-lane-soft/70" style={{ height: pct(g.fpts) }} />
+                    <div className="absolute left-1/2 w-px -translate-x-1/2 bg-lane/50" style={{ bottom: pct(g.floor), height: `calc(${pct(g.ceiling)} - ${pct(g.floor)})` }} />
+                  </>
+                )}
+              </Column>
+            ))}
           </div>
-        ))}
-        {line != null && (
-          <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dotted border-leather" style={{ bottom: `${(line / max) * 100}%` }} title={`Projection ${one(line)}`} />
-        )}
-      </div>
-      <div className="mt-1 flex gap-1">
-        {rows.map((g) => (
-          <span key={g.date} className="flex-1 text-center font-display text-xs font-bold">{g.home ? '' : '@'}{g.opp}</span>
-        ))}
-      </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Column({ title, label, day, children }) {
+  return (
+    <div className="min-w-0 flex-1" title={title}>
+      <div className="relative h-40 border-b border-ink/40">{children}</div>
+      <p className="mt-1 text-center font-display text-[11px] font-bold leading-tight tracking-tight">{label}</p>
+      {day && <p className="truncate text-center text-[11px] text-muted">{day}</p>}
     </div>
   )
 }
