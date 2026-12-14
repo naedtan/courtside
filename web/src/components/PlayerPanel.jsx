@@ -4,7 +4,6 @@ import Headshot from './Headshot'
 
 const STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tpm', '3-pointers'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers']]
 
-/** Side panel (full screen on phones): the projection, and how recent games compare to it. */
 export default function PlayerPanel({ id, projection: p, history: info, onClose }) {
   const ref = useRef(null)
 

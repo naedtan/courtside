@@ -1,9 +1,3 @@
-"""Project one slate (US date) with the current injury report, and score it once box scores exist.
-
-    python project.py 2026-12-14            # writes projections/2026-12-14.csv
-    python project.py 2026-12-14 --score    # after the games: compares against actual box scores
-    python project.py 2026-12-14 --league <sleeper_league_id>   # use your league's scoring
-"""
 import argparse
 import json
 from pathlib import Path
@@ -19,11 +13,10 @@ from scoring import RATE_STATS, SLEEPER_DEFAULT, fantasy_points, from_sleeper_le
 
 OUT = Path(__file__).parent / "projections"
 OUT_STATUSES = {"Out", "IR", "Sus", "Suspended", "NA", "COV"}
-BLEND = 0.3  # chosen in backtest.py
+BLEND = 0.3
 
 
 def slate_rows(date: str, season=2026):
-    """Every player Sleeper lists for the date's games, with current injury status."""
     sched = load_schedule(season)
     games = sched[sched.date == pd.Timestamp(date)]
     week = json.loads(requests.get(
@@ -44,12 +37,10 @@ def slate_rows(date: str, season=2026):
         df[c] = 0.0
     df["started"] = 0
     df["team_pts"] = df["opp_pts"] = np.nan
-    # who is expected to play: not ruled out on the injury report, and not projected for 0 games by Sleeper
-    # (Sleeper sets gp=0 for players its news desk expects to sit, even without an official status).
-    # Questionable / day-to-day players are assumed to play.
+    # Sleeper sets gp=0 for players its news desk expects to sit, even without an official injury status.
     sleeper_gp = df["sleeper_stats"].map(lambda s: s.get("gp", 0) if s else 0)
     df["played"] = ((~df["injury_status"].isin(OUT_STATUSES)) & (sleeper_gp > 0)).astype(int)
-    df["min"] = df["played"] * 1.0  # placeholder so the row counts as "available"; never used as a target
+    df["min"] = df["played"] * 1.0
     return df
 
 
@@ -104,11 +95,6 @@ if __name__ == "__main__":
 
 
 def project_slate(date: str, scoring: dict | None = None) -> list[dict]:
-    """Interface for the web backend. Player ids are Sleeper ids (names and teams included for mapping).
-
-    floor / ceiling are the 10th / 90th percentiles, from backtest residuals that scale with the projection
-    (residual SD is about 0.13 x projection + 4.3 fantasy points).
-    """
     weights = scoring or SLEEPER_DEFAULT
     hist = load_games()
     hist = hist[hist.date < pd.Timestamp(date)]
@@ -126,7 +112,6 @@ def project_slate(date: str, scoring: dict | None = None) -> list[dict]:
                     "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1),
                     "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
                     "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
-                    # Sleeper's projected stat line, so the site can rescore it for any league.
                     "sleeper_stats": {k: round(float(getattr(r, f"sl_{k}")), 2) for k in RATE_STATS}
                     if pd.notna(r.sleeper_fp) else None,
                     "minutes": round(float(r.min_hat), 1), "stats": stats, "fpts": round(float(r.fp_hat), 1),

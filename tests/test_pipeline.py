@@ -26,9 +26,23 @@ def test_player_history_scores_recent_games():
         rows.append({"player_id": "7", "season": build.SEASON, "date": pd.Timestamp("2026-11-01") + pd.Timedelta(days=i),
                      "opp": "BOS", "home": 1, "name": "P", "team": "LAL", "pos": "G", "played": int(i != 3), "min": 30.0, "pts": 20.0, "reb": 5.0, "ast": 5.0,
                      "stl": 1.0, "blk": 0.0, "to": 2.0, "tpm": 2.0, "dd": 0.0, "td": 0.0})
-    hist = build.player_history(pd.DataFrame(rows), {"7"}, {"pts": 1, "reb": 1, "ast": 1})
+    hist = build.player_history(pd.DataFrame(rows), {"pts": 1, "reb": 1, "ast": 1})
     assert hist["7"]["name"] == "P"
     p = hist["7"]
     assert p["games_played"] == 11 and p["games_missed"] == 1
     assert len(p["games"]) == build.RECENT and p["games"][0]["date"] == "2026-11-12"
     assert p["games"][0]["fpts"] == 30.0 and p["season_avg"]["fpts"] == 30.0
+
+
+def test_weeks_lays_out_monday_to_sunday_with_tipoffs():
+    sched = [
+        {"week": 9, "date": "2026-12-15", "status": "pre_game", "home": {"team": "CLE"}, "away": {"team": "SAS"}},
+        {"week": 9, "date": "2026-12-20", "status": "pre_game", "home": {"team": "MIA"}, "away": {"team": "CLE"}},
+        {"week": 8, "date": "2026-12-10", "status": "complete", "home": {"team": "MIA"}, "away": {"team": "NYK"}},
+    ]
+    out = build.weeks(sched, "2026-12-14", times_for=lambda dates: {("2026-12-15", "CLE"): "2026-12-16T00:00:00Z"})
+    assert [w["week"] for w in out] == [9]
+    assert out[0]["dates"][0] == "2026-12-14" and out[0]["dates"][-1] == "2026-12-20"
+    assert out[0]["teams"]["SAS"] == [{"date": "2026-12-15", "opp": "CLE", "home": False, "status": "pre_game", "time": "2026-12-16T00:00:00Z"}]
+    assert [g["opp"] for g in out[0]["teams"]["CLE"]] == ["SAS", "MIA"]
+    assert out[0]["teams"]["CLE"][1]["time"] is None

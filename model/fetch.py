@@ -1,9 +1,3 @@
-"""Download per-game box scores, projections and schedules from Sleeper's public API.
-
-Usage:  python fetch.py 2025 2026        (seasons are Sleeper season years, 2026 = 2026-27)
-
-Writes JSON to model/data/<season>/. Re-run any time; completed weeks are cheap to refetch.
-"""
 import json
 import sys
 import time

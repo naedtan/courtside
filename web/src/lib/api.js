@@ -1,11 +1,9 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 
-// Projections are static JSON written by pipeline/build.py (GitHub Action) into public/data.
 async function getJSON(path, init) {
   const res = await fetch(path, init)
   if (!res.ok) {
-    let detail
-    try { detail = (await res.json()).detail } catch { /* not JSON */ }
+    const detail = await res.json().then((body) => body?.detail, () => null)
     throw new Error(detail || `The server answered ${res.status}.`)
   }
   return res.json()
@@ -15,31 +13,22 @@ export const fetchMeta = () => getJSON('/data/meta.json', { cache: 'no-store' })
 
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: fetchMeta, refetchInterval: 10 * 60_000 })
 
-export const useSlate = (date, version) =>
-  useQuery({
-    queryKey: ['slate', date, version],
-    queryFn: () => getJSON(`/data/slate-${date}.json?v=${version}`),
-    enabled: !!date,
-    staleTime: Infinity,
-  })
+const dataQuery = (file, version, enabled = true) => ({
+  queryKey: ['data', file, version],
+  queryFn: () => getJSON(`/data/${file}?v=${version}`),
+  enabled: !!version && enabled,
+  staleTime: Infinity,
+})
 
-export const usePlayers = (version) =>
-  useQuery({
-    queryKey: ['players', version],
-    queryFn: () => getJSON(`/data/players.json?v=${version}`),
-    enabled: !!version,
-    staleTime: Infinity,
-  })
+export const useSlate = (date, version) => useQuery(dataQuery(`slate-${date}.json`, version, !!date))
+
+export const useSlates = (dates, version) => useQueries({ queries: dates.map((d) => dataQuery(`slate-${d}.json`, version)) })
+
+export const usePlayers = (version, enabled = true) => useQuery(dataQuery('players.json', version, enabled))
+
+export const useWeeks = (version, enabled = true) => useQuery(dataQuery('weeks.json', version, enabled))
 
 export const startRefresh = () => getJSON('/api/refresh', { method: 'POST' })
 export const refreshStatus = () => getJSON('/api/refresh', { cache: 'no-store' })
 
 export const headshot = (id) => `https://sleepercdn.com/content/nba/players/thumb/${id}.jpg`
-
-export const useWeeks = (version) =>
-  useQuery({
-    queryKey: ['weeks', version],
-    queryFn: () => getJSON(`/data/weeks.json?v=${version}`),
-    enabled: !!version,
-    staleTime: Infinity,
-  })

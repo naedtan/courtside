@@ -1,9 +1,3 @@
-"""Walk-forward backtest: retrain weekly on everything before the week, predict the week.
-
-Compares against: season average, last-10 average, and Sleeper's own (Rotowire) projections.
-Evaluation set: players who played, with >= 3 earlier games this season and a Sleeper
-projection for the game, so every method is scored on exactly the same games.
-"""
 import argparse
 
 import numpy as np
@@ -48,7 +42,6 @@ def run(start="2026-11-09", end=None, weights=SLEEPER_DEFAULT, blend=None):
     res = pd.concat(preds)
     ev = res[(res.played == 1) & (res.n_prev_season >= 3) & res.sleeper_fp.notna() & res.base_season_avg.notna()].copy()
 
-    # choose blend on the first half of the window only, report on everything (and on the second half)
     first = ev[ev.date < ev.date.min() + (ev.date.max() - ev.date.min()) / 2]
     if blend is None:
         grid = np.linspace(0, 1, 11)
@@ -62,7 +55,6 @@ def run(start="2026-11-09", end=None, weights=SLEEPER_DEFAULT, blend=None):
     table = pd.DataFrame({k: metrics(ev.fp, ev[c]) for k, c in cols.items()}).T
     table2 = pd.DataFrame({k: metrics(second.fp, second[c]) for k, c in cols.items()}).T
 
-    # where does the error come from? minutes vs per-minute production
     mins = pd.DataFrame({
         "minutes MAE (model)": [np.mean(np.abs(ev["min"] - ev.min_hat))],
         "minutes MAE (Sleeper)": [np.mean(np.abs(ev["min"] - ev.sleeper_min))],

@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react'
+import { sleeper } from './sleeper'
 
-const SLEEPER = 'https://api.sleeper.app/v1'
 const KEY = 'courtside.league'
 
-// Scoring keys the site can apply to projected and past stat lines.
 export const SCORABLE = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td', 'bonus_pt_40p', 'bonus_pt_50p']
 
-async function sleeper(path) {
-  const res = await fetch(SLEEPER + path)
-  if (!res.ok) throw new Error(`Sleeper answered ${res.status}. Try again in a minute.`)
-  return res.json()
-}
-
-/** A Sleeper username's NBA leagues for the season, with their scoring. */
 export async function findLeagues(username, season) {
   const user = await sleeper(`/user/${encodeURIComponent(username.trim())}`)
   if (!user?.user_id) throw new Error(`Sleeper has no user named "${username.trim()}". Check the spelling.`)
@@ -33,7 +25,6 @@ export async function findLeagues(username, season) {
   }
 }
 
-/** The chosen league, remembered in this browser. null means the site's default scoring. */
 export function useLeague() {
   const [league, setLeague] = useState(() => {
     try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null }
@@ -45,9 +36,7 @@ export function useLeague() {
   return [league, setLeague]
 }
 
-// --- rescoring -------------------------------------------------------------------
 
-/** Exact fantasy points for a past game line (needs dd/td, which players.json includes). */
 export function gamePoints(g, w) {
   let total = 0
   for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td']) total += (w[k] || 0) * (g[k] || 0)
@@ -58,11 +47,6 @@ export function gamePoints(g, w) {
 
 const LINEAR = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm']
 
-/**
- * Re-express a projection under different weights. Projections were built with
- * `base` weights; the difference on each projected stat is added to the
- * projection and its range. Double-double and bonus weights keep the base values.
- */
 export function rescore(row, base, w) {
   let delta = 0
   let sleeperDelta = 0
@@ -77,8 +61,6 @@ export function rescore(row, base, w) {
     fpts: r1(row.fpts + delta),
     floor: r1(Math.max(0, row.floor + delta)),
     ceiling: r1(row.ceiling + delta),
-    // Sleeper's projection is rescored from its own stat line. Older data without one only
-    // shows Sleeper's number under the base scoring.
     sleeper_fpts: row.sleeper_fpts == null ? null
       : same ? row.sleeper_fpts
         : row.sleeper_stats ? r1(row.sleeper_fpts + sleeperDelta) : null,

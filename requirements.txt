@@ -1,3 +1,2 @@
 -r model/requirements.txt
-# dev
 pytest>=8

@@ -17,14 +17,14 @@ export default function App() {
   const [dateParam, setDateParam] = useUrlParam('date')
   const [playerId, setPlayerId] = useUrlParam('player')
   const [tab, setTab] = useUrlParam('tab')
-  const weeks = useWeeks(m?.generated_at)
   const [scoringOpen, setScoringOpen] = useState(false)
   const [refresh, startRefresh] = useRefresh(m?.generated_at)
 
   const projectedDays = useMemo(() => (m?.days || []).filter((d) => d.projected), [m])
   const date = projectedDays.some((d) => d.date === dateParam) ? dateParam : projectedDays.find((d) => d.date >= m.today)?.date
   const slate = useSlate(date, m?.generated_at)
-  const players = usePlayers(m?.generated_at)
+  const players = usePlayers(m?.generated_at, !!playerId)
+  const weeks = useWeeks(m?.generated_at, tab === 'matchup')
   const [league, setLeague] = useLeague()
   const base = m?.scoring.weights
   const weights = league?.weights || base

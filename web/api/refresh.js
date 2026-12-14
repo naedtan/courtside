@@ -1,6 +1,3 @@
-// Vercel function: starts the "Update projections" GitHub Action, or reports its latest run.
-// Env vars (Vercel project settings): GITHUB_TOKEN, a fine-grained token for this repo
-// with "Actions: Read and write"; GITHUB_REPO, e.g. naedtan/courtside.
 const WORKFLOW = 'projections.yml'
 const COOLDOWN_MIN = 5
 

@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import Headshot from './Headshot'
 import { Notice } from './States'
-import { usePlayers } from '../lib/api'
-import { playerWeek, useSleeperMatchup, useSlates, winChance } from '../lib/matchup'
+import { usePlayers, useSlates } from '../lib/api'
+import { buildTeam, winChance } from '../lib/matchup'
+import { useSleeperMatchup } from '../lib/sleeper'
 import { INJURY, one } from '../lib/format'
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
-// Tip-off in the viewer's own time zone. Columns are US game days, so where you are a game may
-// tip off the next morning; the hover title has the full day.
 const tip = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
   .replace(/\s?([AP])M/i, (_, x) => x.toLowerCase())
 const tipTitle = (iso) => `Tip-off ${new Date(iso).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`
@@ -80,38 +79,6 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
       </p>
     </section>
   )
-}
-
-function buildTeam(t, { week, slates, base, weights, lockIn, histories }) {
-  const row = (pid, slot) => {
-    const h = histories[pid]
-    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn })
-    // Sleeper's current status first, then today's slate, then "Out" if a projected game has them out.
-    const injury = h?.injury
-      || Object.values(slates).flatMap((s) => s.rows).find((r) => r.player_id === pid)?.injury_status
-      || (w.cells.some((c) => c?.out) ? 'Out' : null)
-    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, injury, injuryNote: h?.injury_note, ...w }
-  }
-  // One row per slot in the league's settings, so empty slots show and both sides line up.
-  const starters = t.slots.map((slot, i) => {
-    const pid = t.starters[i]
-    return pid && pid !== '0' ? row(pid, slot) : { slot, empty: true }
-  })
-  const pad = (rows, n, slot) => [...rows, ...Array.from({ length: Math.max(0, n - rows.length) }, () => ({ slot, empty: true }))]
-  const bench = pad(t.players.filter((p) => !t.starters.includes(p) && !t.reserve.includes(p)).map((p) => row(p, 'BN')), t.benchSlots, 'BN')
-  const ir = pad(t.reserve.map((p) => row(p, 'IR')), t.irSlots, 'IR')
-  const live = starters.filter((r) => !r.empty)
-  const total = live.reduce((a, r) => ({ value: a.value + r.value, variance: a.variance + r.variance }), { value: 0, variance: 0 })
-  return {
-    name: t.name,
-    groups: [
-      { key: 'start', label: 'Starters', rows: starters },
-      { key: 'bench', label: 'Bench', rows: bench },
-      { key: 'ir', label: 'Injured reserve', rows: ir },
-    ].filter((g) => g.rows.length),
-    total,
-    sofar: live.reduce((sum, r) => sum + (r.sofar || 0), 0),
-  }
 }
 
 function WinBar({ me, opp, chance }) {
@@ -298,7 +265,6 @@ function TeamTable({ team, week, lockIn }) {
 
 function Cell({ c, quiet = false }) {
   if (!c) return <td className="text-center text-rule">–</td>
-  // Bench and IR games don't count, so their locks are drawn softer than a starter's.
   const ring = c.locked ? (quiet ? 'bg-lane-soft text-lane' : 'bg-lane text-paper') : c.suggest ? 'ring-2 ring-inset ring-leather' : ''
   return (
     <td className="px-0.5 py-1 text-center">
