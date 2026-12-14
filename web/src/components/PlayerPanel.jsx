@@ -90,21 +90,15 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
 
 function RecentChart({ games, line, upcoming }) {
   const past = [...games].reverse()
-  const max = Math.max(10, line || 0, ...past.map((g) => g.fpts), ...upcoming.map((g) => g.fpts)) * 1.1
-  const pct = (x) => `${(Math.max(x, 0) / max) * 100}%`
+  const max = Math.max(10, line || 0, ...past.map((g) => g.fpts), ...upcoming.map((g) => g.fpts)) * 1.05
   const at = (g) => `${g.home ? '' : '@'}${g.opp}`
   return (
-    <div className="mt-3 flex gap-1">
-      <div className="relative flex gap-1" style={{ flex: past.length }}>
+    <div className="relative mt-3 flex gap-1">
       {past.map((g) => (
         <Column key={g.date} title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`} label={at(g)}>
-          <span className="relative z-10 mb-0.5 self-center bg-paper px-0.5 text-[11px] tabular text-muted">{Math.round(g.fpts)}</span>
-          <div className={`w-full rounded-t-sm ${line != null && g.fpts >= line ? 'bg-lane' : 'bg-miss'}`} style={{ height: pct(g.fpts) }} />
+          <Bar value={g.fpts} max={max} className={line != null && g.fpts >= line ? 'bg-lane text-white' : 'bg-miss text-ink'} />
         </Column>
       ))}
-      {line != null && <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dotted border-ink/50" style={{ top: `${10 * (1 - line / max)}rem` }} />}
-      </div>
-      <div className="flex gap-1" style={{ flex: upcoming.length }}>
       {upcoming.map((g) => (
         <Column
           key={g.date}
@@ -115,15 +109,25 @@ function RecentChart({ games, line, upcoming }) {
           {g.out ? (
             <span className="mb-1 text-center text-[11px] font-semibold text-leather">Out</span>
           ) : (
-            <>
-              <span className="mb-0.5 text-center text-[11px] font-semibold tabular text-lane">{Math.round(g.fpts)}</span>
-              <div className="w-full rounded-t-sm bg-lane-soft" style={{ height: pct(g.fpts) }} />
-            </>
+            <Bar value={g.fpts} max={max} className="bg-lane-soft text-lane" />
           )}
         </Column>
       ))}
-      </div>
+      {line != null && <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dotted border-ink/50" style={{ top: `${10 * (1 - line / max)}rem` }} />}
     </div>
+  )
+}
+
+function Bar({ value, max, className }) {
+  const h = (Math.max(value, 0) / max) * 10
+  const inside = h >= 1.5
+  return (
+    <>
+      {!inside && <span className="mb-0.5 text-center font-display text-sm font-bold tabular text-muted">{Math.round(value)}</span>}
+      <div className={`flex w-full items-end justify-center rounded-t-sm pb-1 ${className}`} style={{ height: `${h}rem` }}>
+        {inside && <span className="font-display text-sm font-bold leading-none tabular">{Math.round(value)}</span>}
+      </div>
+    </>
   )
 }
 
