@@ -105,7 +105,7 @@ const GROUPS = {
   ir: { row: 'bg-leather-soft/40 text-muted', slot: 'text-leather' },
 }
 
-const GROUP_NOTE = { bench: "Bench, doesn't count toward your total", ir: "Injured reserve, can't play while here" }
+const GROUP_NOTE = { ir: "Injured reserve, can't play while here" }
 
 function DayHeads({ week }) {
   return week.dates.map((d, i) => (
@@ -180,7 +180,7 @@ function TeamPanel({ team, week, lockIn, side }) {
             <tr className="border-b border-rule text-[11px] text-muted">
               <th className="py-1.5 pl-4 text-left font-normal">Slot</th>
               <th className="text-left font-normal">Player</th>
-              <th className="pr-2 text-right font-normal">Week</th>
+              <th className="pr-2 text-right font-normal" title="Points this player should count for in your matchup this week">Expected</th>
               <DayHeads week={week} />
             </tr>
           </thead>
