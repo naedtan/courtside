@@ -31,8 +31,8 @@ describe('weekRows', () => {
     expect(b).toMatchObject({ games: 1, out_games: 1, fpts: 20, sleeper_fpts: 19, injury_status: 'Out', out: false })
   })
 
-  it('keeps a healthy projection for a player who sits every game', () => {
-    const [p] = weekRows([[row('c', 25, { out: true, sleeper_fpts: null })]])
-    expect(p).toMatchObject({ out: true, games: 0, fpts: 25, sleeper_fpts: null })
+  it('marks a player out when they sit every game', () => {
+    const [p] = weekRows([[row('c', 0, { out: true })]])
+    expect(p).toMatchObject({ out: true, games: 0, fpts: 0, sleeper_fpts: null })
   })
 })

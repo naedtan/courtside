@@ -84,7 +84,6 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
         )}
       </div>
       <p className="mt-4 max-w-[68ch] text-sm text-muted">
-        Players who are out show what they would score if healthy, faded and listed after everyone who plays.{' '}
         {week
           ? 'Lock-In points are what a player is worth this week if you lock the first game that beats what is still to come. More games mean more chances. The bar runs from the best bad night to the best great night among those games, and the stats are per game. '
           : 'The bar runs from a bad night (10th percentile) to a great one (90th). '}
@@ -120,24 +119,24 @@ function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
       </td>
       {week && <td className="px-1.5 text-center">{r.games}</td>}
       <td className="px-1.5">
-        <div className="flex items-center gap-3">
+        {r.out ? <span className="block w-10 text-right font-semibold text-leather">Out</span> : <div className="flex items-center gap-3">
           <span className="w-10 text-right">
             <span className="block font-display text-xl font-bold leading-tight">{one(r.fpts)}</span>
             {r.sleeper_fpts != null && (
               <span className="block text-[11px] font-semibold leading-none text-sleeper" title="Sleeper's projection">{one(r.sleeper_fpts)}</span>
             )}
           </span>
-          <div className={`relative h-5 flex-1 ${r.out ? 'opacity-40' : ''}`} title={r.out ? 'If healthy' : `Range ${one(r.floor)} to ${one(r.ceiling)}`}>
+          <div className="relative h-5 flex-1" title={`Range ${one(r.floor)} to ${one(r.ceiling)}`}>
             <div className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-lane/25" style={{ left: pct(r.floor), width: `calc(${pct(r.ceiling)} - ${pct(r.floor)})` }} />
             {r.sleeper_fpts != null && (
               <div className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-sleeper bg-chalk" style={{ left: pct(r.sleeper_fpts) }} />
             )}
             <div className="absolute top-0 h-5 w-[3px] -translate-x-1/2 rounded-sm bg-leather" style={{ left: pct(r.fpts) }} />
           </div>
-        </div>
+        </div>}
       </td>
       {STAT_COLS.map(([k]) => (
-        <td key={k} className="hidden px-1.5 text-right lg:table-cell">{(k === 'minutes' ? r.minutes : r.stats?.[k])?.toFixed(1)}</td>
+        <td key={k} className="hidden px-1.5 text-right lg:table-cell">{r.out ? '' : (k === 'minutes' ? r.minutes : r.stats?.[k])?.toFixed(1)}</td>
       ))}
       {hasSleeper && <td className={`hidden px-1.5 text-right md:table-cell ${edge > 2 ? 'font-semibold text-lane' : edge < -2 ? 'text-leather' : 'text-muted'}`}>
         {edge == null ? '' : `${edge > 0 ? '+' : ''}${one(edge)}`}
