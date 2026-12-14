@@ -4,7 +4,7 @@ export default {
     extend: {
       colors: {
         chalk: '#F3F5F8',
-        paper: '#FFFFFF',
+        paper: '#FAFBFD',
         ink: '#152233',
         muted: '#5B6B7F',
         rule: '#D9E0E8',
