@@ -97,11 +97,11 @@ function RecentChart({ games, line }) {
         {rows.map((g) => (
           <div key={g.date} className="flex h-full flex-1 flex-col justify-end" title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`}>
             <span className="mb-0.5 text-center text-[11px] tabular text-muted">{Math.round(g.fpts)}</span>
-            <div className={`w-full rounded-t-sm ${line != null && g.fpts >= line ? 'bg-lane' : 'bg-miss'}`} style={{ height: `${(Math.max(g.fpts, 0) / max) * 100}%` }} />
+            <div className="w-full rounded-t-sm bg-miss" style={{ height: `${(Math.max(g.fpts, 0) / max) * 100}%` }} />
           </div>
         ))}
         {line != null && (
-          <div className="pointer-events-none absolute inset-x-0 border-t-[3px] border-leather" style={{ bottom: `${(line / max) * 100}%` }} />
+          <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dotted border-leather" style={{ bottom: `${(line / max) * 100}%` }} title={`Projection ${one(line)}`} />
         )}
       </div>
       <div className="mt-1 flex gap-1">
@@ -109,11 +109,6 @@ function RecentChart({ games, line }) {
           <span key={g.date} className="flex-1 text-center font-display text-xs font-bold">{g.home ? '' : '@'}{g.opp}</span>
         ))}
       </div>
-      {line != null && (
-        <p className="mt-2 text-sm text-muted">
-          Beat the projection in {rows.filter((g) => g.fpts >= line).length} of {rows.length}. Gray bars fell short.
-        </p>
-      )}
     </div>
   )
 }
