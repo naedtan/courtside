@@ -39,6 +39,7 @@ export function useSleeperMatchup(leagueId, userId, week) {
         }
       }
       return {
+        // Sleeper's API doesn't name Lock-In mode; game_mode 1 is what Lock-In leagues report.
         lockIn: league.settings?.game_mode === 1,
         me: team(mine, myMatch),
         opp: oppMatch ? team(oppRoster, oppMatch) : null,

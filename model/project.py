@@ -37,6 +37,7 @@ def slate_rows(date: str, season=2026):
         df[c] = 0.0
     df["started"] = 0
     df["team_pts"] = df["opp_pts"] = np.nan
+    # Sleeper sets gp=0 for players its news desk expects to sit, even without an official injury status.
     sleeper_gp = df["sleeper_stats"].map(lambda s: s.get("gp", 0) if s else 0)
     df["played"] = ((~df["injury_status"].isin(OUT_STATUSES)) & (sleeper_gp > 0)).astype(int)
     df["min"] = df["played"] * 1.0

@@ -1,6 +1,7 @@
 import { gamePoints, rescore } from './league'
 
 const pdf = (z) => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI)
+// Abramowitz and Stegun 7.1.26 approximation of the error function.
 export function cdf(z) {
   const t = 1 / (1 + 0.3275911 * Math.abs(z) / Math.SQRT2)
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2)
@@ -80,4 +81,35 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
 export const winChance = (a, b) => {
   const sd = Math.sqrt(a.variance + b.variance)
   return sd > 0 ? cdf((a.value - b.value) / sd) : a.value > b.value ? 1 : a.value < b.value ? 0 : 0.5
+}
+
+export function buildTeam(t, { week, slates, base, weights, lockIn, histories }) {
+  const slateInjury = new Map(Object.values(slates).flatMap((s) => s.rows).filter((r) => r.injury_status).map((r) => [r.player_id, r.injury_status]))
+  const row = (pid, slot) => {
+    const h = histories[pid]
+    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn })
+    const injury = h?.injury
+      || slateInjury.get(pid)
+      || (w.cells.some((c) => c?.out) ? 'Out' : null)
+    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, injury, injuryNote: h?.injury_note, ...w }
+  }
+  const starters = t.slots.map((slot, i) => {
+    const pid = t.starters[i]
+    return pid && pid !== '0' ? row(pid, slot) : { slot, empty: true }
+  })
+  const pad = (rows, n, slot) => [...rows, ...Array.from({ length: Math.max(0, n - rows.length) }, () => ({ slot, empty: true }))]
+  const bench = pad(t.players.filter((p) => !t.starters.includes(p) && !t.reserve.includes(p)).map((p) => row(p, 'BN')), t.benchSlots, 'BN')
+  const ir = pad(t.reserve.map((p) => row(p, 'IR')), t.irSlots, 'IR')
+  const live = starters.filter((r) => !r.empty)
+  const total = live.reduce((a, r) => ({ value: a.value + r.value, variance: a.variance + r.variance }), { value: 0, variance: 0 })
+  return {
+    name: t.name,
+    groups: [
+      { key: 'start', label: 'Starters', rows: starters },
+      { key: 'bench', label: 'Bench', rows: bench },
+      { key: 'ir', label: 'Injured reserve', rows: ir },
+    ].filter((g) => g.rows.length),
+    total,
+    sofar: live.reduce((sum, r) => sum + (r.sofar || 0), 0),
+  }
 }

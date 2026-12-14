@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Headshot from './Headshot'
 import { Notice } from './States'
 import { usePlayers, useSlates } from '../lib/api'
-import { playerWeek, winChance } from '../lib/matchup'
+import { buildTeam, winChance } from '../lib/matchup'
 import { useSleeperMatchup } from '../lib/sleeper'
 import { INJURY, one } from '../lib/format'
 
@@ -79,37 +79,6 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
       </p>
     </section>
   )
-}
-
-function buildTeam(t, { week, slates, base, weights, lockIn, histories }) {
-  const slateInjury = new Map(Object.values(slates).flatMap((s) => s.rows).filter((r) => r.injury_status).map((r) => [r.player_id, r.injury_status]))
-  const row = (pid, slot) => {
-    const h = histories[pid]
-    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn })
-    const injury = h?.injury
-      || slateInjury.get(pid)
-      || (w.cells.some((c) => c?.out) ? 'Out' : null)
-    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, injury, injuryNote: h?.injury_note, ...w }
-  }
-  const starters = t.slots.map((slot, i) => {
-    const pid = t.starters[i]
-    return pid && pid !== '0' ? row(pid, slot) : { slot, empty: true }
-  })
-  const pad = (rows, n, slot) => [...rows, ...Array.from({ length: Math.max(0, n - rows.length) }, () => ({ slot, empty: true }))]
-  const bench = pad(t.players.filter((p) => !t.starters.includes(p) && !t.reserve.includes(p)).map((p) => row(p, 'BN')), t.benchSlots, 'BN')
-  const ir = pad(t.reserve.map((p) => row(p, 'IR')), t.irSlots, 'IR')
-  const live = starters.filter((r) => !r.empty)
-  const total = live.reduce((a, r) => ({ value: a.value + r.value, variance: a.variance + r.variance }), { value: 0, variance: 0 })
-  return {
-    name: t.name,
-    groups: [
-      { key: 'start', label: 'Starters', rows: starters },
-      { key: 'bench', label: 'Bench', rows: bench },
-      { key: 'ir', label: 'Injured reserve', rows: ir },
-    ].filter((g) => g.rows.length),
-    total,
-    sofar: live.reduce((sum, r) => sum + (r.sofar || 0), 0),
-  }
 }
 
 function WinBar({ me, opp, chance }) {

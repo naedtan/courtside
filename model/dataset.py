@@ -40,6 +40,7 @@ def _load_rows(season, kind):
             }
             for c in STAT_COLS:
                 rec[c] = s.get(c)
+            # Sleeper reports seconds played as "sp" in every season but "min" only in some.
             if s.get("sp") is not None:
                 rec["min"] = s["sp"] / 60.0
             if kind == "proj":

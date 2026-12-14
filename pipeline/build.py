@@ -21,6 +21,7 @@ from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
 from project import project_slate  # noqa: E402
 from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
 
+# Sleeper names a season by its starting year: 2026 is the 2026-27 season.
 SEASON = int(os.environ.get("SEASON", "2026"))
 DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "8"))
 SUPPORTED = set(STAT_COLS) - {"min"}
@@ -53,6 +54,7 @@ def refresh_data(today: str) -> None:
     current = current_week(sched, today)
     for w in range(1, current + 1):
         stats, proj = out / f"stats_w{w}.json", out / f"proj_w{w}.json"
+        # Sleeper keeps applying stat corrections to the previous week.
         recent = w >= current - 1
         if recent or not stats.exists():
             stats.write_text(json.dumps(fetch.get(f"{fetch.BASE}/stats/nba/{SEASON}/{w}?season_type=regular")))
@@ -117,6 +119,7 @@ def tipoffs(dates: list[str]) -> dict:
         return {}
 
 
+# Sleeper fantasy weeks run Monday to Sunday.
 def weeks(sched: list[dict], today: str, times_for=None) -> list[dict]:
     if not any(g["date"] >= today for g in sched):
         return []
