@@ -18,7 +18,7 @@ import requests  # noqa: E402
 
 import fetch  # noqa: E402
 from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
-from project import project_slate  # noqa: E402
+from project import SlateProjector  # noqa: E402
 from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
 
 # Sleeper names a season by its starting year: 2026 is the 2026-27 season.
@@ -191,19 +191,24 @@ def main() -> None:
 
     days = slate_days(load_schedule(SEASON), today)
     written = []
+    games = load_games((SEASON - 1, SEASON))
+    pending = [d for d in days if not all(g["status"] == "complete" for g in d["games"])]
+    projector = SlateProjector(pending[0]["date"], score["weights"], SEASON, games) if pending else None
+    if projector:
+        log(f"Model trained in {time.time() - started:.0f}s")
     for day in days:
         if all(g["status"] == "complete" for g in day["games"]):
             day["rows"] = 0
             continue
         t = time.time()
-        rows = project_slate(day["date"], score["weights"])
+        rows = projector.rows(day["date"])
         write(f"slate-{day['date']}.json", {"date": day["date"], "games": day["games"], "rows": rows})
         day["rows"] = len(rows)
         written.append(day["date"])
         log(f"{day['date']}: {len(rows)} players projected in {time.time() - t:.0f}s")
 
     sched = raw_schedule()
-    history = player_history(load_games(), score["weights"])
+    history = player_history(games, score["weights"])
     for pid, inj in injuries(sched, today).items():
         if pid in history:
             history[pid].update(inj)

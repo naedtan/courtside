@@ -1,5 +1,5 @@
 import argparse
-import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -14,17 +14,25 @@ from scoring import RATE_STATS, SLEEPER_DEFAULT, fantasy_points, from_sleeper_le
 OUT = Path(__file__).parent / "projections"
 OUT_STATUSES = {"Out", "IR", "Sus", "Suspended", "NA", "COV"}
 BLEND = 0.3
+SEASON = 2026
 
 
-def slate_rows(date: str, season=2026):
+@lru_cache(maxsize=None)
+def _sleeper_week(season: int) -> list[dict]:
+    return requests.get(f"https://api.sleeper.app/schedule/nba/regular/{season}", timeout=60).json()
+
+
+@lru_cache(maxsize=None)
+def _sleeper_projections(season: int, week_no: int) -> list[dict]:
+    return requests.get(f"https://api.sleeper.app/projections/nba/{season}/{week_no}?season_type=regular", timeout=90).json()
+
+
+def slate_rows(date: str, season: int):
     sched = load_schedule(season)
     games = sched[sched.date == pd.Timestamp(date)]
-    week = json.loads(requests.get(
-        f"https://api.sleeper.app/schedule/nba/regular/{season}", timeout=60).text)
-    week_no = next(g["week"] for g in week if g["date"] == date)
-    proj = requests.get(f"https://api.sleeper.app/projections/nba/{season}/{week_no}?season_type=regular", timeout=90).json()
+    week_no = next(g["week"] for g in _sleeper_week(season) if g["date"] == date)
     rows = []
-    for x in proj:
+    for x in _sleeper_projections(season, week_no):
         if x["date"] != date or str(x["player_id"]).startswith("TEAM_"):
             continue
         p, s = x.get("player") or {}, x.get("stats") or {}
@@ -44,24 +52,51 @@ def slate_rows(date: str, season=2026):
     return df
 
 
-def project(date, weights):
-    hist = load_games()
-    hist = hist[hist.date < pd.Timestamp(date)]
-    today = slate_rows(date)
-    sleeper = today.pop("sleeper_stats")
-    feats = add_features(pd.concat([hist, today], ignore_index=True), weights)
-    train, slate = feats[feats.date < pd.Timestamp(date)], feats[feats.date == pd.Timestamp(date)].copy()
-    model = Projector(blend=BLEND).fit(train)
-    slate = pd.concat([slate, model.predict(slate)], axis=1)
-    sl = pd.DataFrame(list(sleeper), index=today.index).fillna(0.0)
-    sl_fp = fantasy_points(sl, weights)
-    sl_cols = {f"sl_{k}": (sl[k] if k in sl else 0.0) for k in RATE_STATS}
-    slate = slate.merge(pd.DataFrame({"player_id": today.player_id, "sleeper_fp": sl_fp.values,
-                                      "sleeper_min": sl.get("sp", 0) / 60, **sl_cols}), on="player_id", how="left")
-    slate = slate[(slate.played == 1) & (slate.n_prev_season >= 1)]
-    cols = ["name", "team", "opp", "pos", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct", "sleeper_fp",
-            "sleeper_min", "team_out_min", "player_id", "game_id", *[f"sl_{k}" for k in RATE_STATS]]
-    return slate[cols].sort_values("fp_hat", ascending=False)
+class SlateProjector:
+    def __init__(self, first_date: str, weights: dict, season: int, games: pd.DataFrame | None = None):
+        self.weights, self.season = weights, season
+        games = load_games((season - 1, season)) if games is None else games
+        self.hist = games[games.date < pd.Timestamp(first_date)]
+        feats = add_features(self.hist, weights)
+        self.model = Projector(blend=BLEND).fit(feats)
+        self.last_rates = feats.sort_values("date").groupby("player_id").tail(1).set_index("player_id")
+
+    def frame(self, date: str) -> pd.DataFrame:
+        today = slate_rows(date, self.season)
+        sleeper = today.pop("sleeper_stats")
+        feats = add_features(pd.concat([self.hist, today], ignore_index=True), self.weights)
+        slate = feats[feats.date == pd.Timestamp(date)].copy()
+        slate = pd.concat([slate, self.model.predict(slate)], axis=1)
+        sl = pd.DataFrame(list(sleeper), index=today.index).fillna(0.0)
+        sl_cols = {f"sl_{k}": (sl[k] if k in sl else 0.0) for k in RATE_STATS}
+        slate = slate.merge(pd.DataFrame({"player_id": today.player_id, "sleeper_fp": fantasy_points(sl, self.weights).values,
+                                          "sleeper_min": sl.get("sp", 0) / 60, **sl_cols}), on="player_id", how="left")
+        slate = slate[(slate.played == 1) & (slate.n_prev_season >= 1)]
+        cols = ["name", "team", "opp", "pos", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct",
+                "sleeper_fp", "sleeper_min", "team_out_min", "player_id", "game_id", *[f"sl_{k}" for k in RATE_STATS]]
+        return slate[cols].sort_values("fp_hat", ascending=False)
+
+    def rows(self, date: str) -> list[dict]:
+        out = []
+        for r in self.frame(date).itertuples():
+            sd = 0.13 * r.fp_hat + 4.3
+            stats = {}
+            if r.player_id in self.last_rates.index:
+                lr = self.last_rates.loc[r.player_id]
+                stats = {k: round(float(lr[f"r_{k}"] * r.min_hat), 2) for k in RATE_STATS}
+            out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
+                        "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1),
+                        "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
+                        "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
+                        "sleeper_stats": {k: round(float(getattr(r, f"sl_{k}")), 2) for k in RATE_STATS}
+                        if pd.notna(r.sleeper_fp) else None,
+                        "minutes": round(float(r.min_hat), 1), "stats": stats, "fpts": round(float(r.fp_hat), 1),
+                        "floor": round(max(0.0, r.fp_hat - 1.28 * sd), 1), "ceiling": round(r.fp_hat + 1.28 * sd, 1)})
+        return out
+
+
+def project(date, weights, season=SEASON):
+    return SlateProjector(date, weights, season).frame(date)
 
 
 def score(date, weights):
@@ -95,25 +130,4 @@ if __name__ == "__main__":
 
 
 def project_slate(date: str, scoring: dict | None = None) -> list[dict]:
-    weights = scoring or SLEEPER_DEFAULT
-    hist = load_games()
-    hist = hist[hist.date < pd.Timestamp(date)]
-    df = project(date, weights)
-    feats = add_features(hist, weights)
-    last_rates = feats.sort_values("date").groupby("player_id").tail(1).set_index("player_id")
-    out = []
-    for r in df.itertuples():
-        sd = 0.13 * r.fp_hat + 4.3
-        stats = {}
-        if r.player_id in last_rates.index:
-            lr = last_rates.loc[r.player_id]
-            stats = {k: round(float(lr[f"r_{k}"] * r.min_hat), 2) for k in ("pts", "reb", "ast", "stl", "blk", "to", "tpm")}
-        out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
-                    "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1),
-                    "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
-                    "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
-                    "sleeper_stats": {k: round(float(getattr(r, f"sl_{k}")), 2) for k in RATE_STATS}
-                    if pd.notna(r.sleeper_fp) else None,
-                    "minutes": round(float(r.min_hat), 1), "stats": stats, "fpts": round(float(r.fp_hat), 1),
-                    "floor": round(max(0.0, r.fp_hat - 1.28 * sd), 1), "ceiling": round(r.fp_hat + 1.28 * sd, 1)})
-    return out
+    return SlateProjector(date, scoring or SLEEPER_DEFAULT, SEASON).rows(date)
