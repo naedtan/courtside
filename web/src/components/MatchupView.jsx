@@ -110,7 +110,7 @@ const GROUP_NOTE = { ir: "Injured reserve, can't play while here" }
 function DayHeads({ week }) {
   return week.dates.map((d, i) => (
     <th key={d} className="py-1 text-center font-normal" title={d}>
-      <span className="font-semibold text-ink">{DAY[i]}</span> {Number(d.slice(8))}
+      <span className="font-semibold text-ink">{DAY[i]}</span>
     </th>
   ))
 }
