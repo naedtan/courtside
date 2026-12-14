@@ -60,17 +60,10 @@ export default function MatchupView({ meta, weeks, league, base, weights, onSign
 
       {opp && <WinBar me={me} opp={opp} chance={chance} />}
 
-      {opp ? (
-        <>
-          <div className="mt-8 hidden xl:block"><SideBySide me={me} opp={opp} week={week} lockIn={lockIn} /></div>
-          <div className="mt-8 grid gap-12 xl:hidden">
-            <TeamTable team={me} week={week} lockIn={lockIn} />
-            <TeamTable team={opp} week={week} lockIn={lockIn} />
-          </div>
-        </>
-      ) : (
-        <div className="mt-8"><TeamTable team={me} week={week} lockIn={lockIn} /><p className="mt-4 text-muted">No opponent this week.</p></div>
-      )}
+      <div className="mt-8 grid gap-6 xl:grid-cols-2">
+        <TeamPanel team={me} week={week} lockIn={lockIn} side="me" />
+        {opp ? <TeamPanel team={opp} week={week} lockIn={lockIn} side="opp" /> : <p className="text-muted">No opponent this week.</p>}
+      </div>
       <p className="mt-6 max-w-3xl text-sm text-muted">
         {lockIn
           ? 'Each player is worth what you can expect if you lock a finished game only when it beats what is still to come. Lock or pass shows that call for the latest game.'
@@ -106,50 +99,13 @@ function WinBar({ me, opp, chance }) {
   )
 }
 
-const SECTIONS = [
-  { key: 'guards', label: 'Guards', group: 'start', slots: ['PG', 'SG', 'G'] },
-  { key: 'forwards', label: 'Forwards', group: 'start', slots: ['SF', 'PF', 'F'] },
-  { key: 'center', label: 'Center', group: 'start', slots: ['C'] },
-  { key: 'flex', label: 'Utility', group: 'start', slots: null },
-  { key: 'bench', label: 'Bench', group: 'bench', note: "Doesn't count toward your total" },
-  { key: 'ir', label: 'Injured reserve', group: 'ir', note: "Can't play while here" },
-]
-
-const NAMED = SECTIONS.flatMap((s) => s.slots || [])
-
-function sections(team) {
-  const rows = Object.fromEntries(team.groups.map((g) => [g.key, g.rows]))
-  return SECTIONS.map((s) => ({
-    ...s,
-    rows: s.group !== 'start' ? rows[s.group] || []
-      : (rows.start || []).filter((r) => (s.slots ? s.slots.includes(r.slot) : !NAMED.includes(r.slot))),
-  }))
+const GROUPS = {
+  start: { row: '', slot: 'text-ink' },
+  bench: { row: 'text-muted', slot: 'text-muted' },
+  ir: { row: 'bg-leather-soft/40 text-muted', slot: 'text-leather' },
 }
 
-const subtotal = (rows) => rows.reduce((sum, r) => sum + (r.empty ? 0 : r.value), 0)
-
-const CARD = {
-  start: 'border-rule bg-paper',
-  bench: 'border-dashed border-rule bg-chalk',
-  ir: 'border-leather/30 bg-leather-soft/40',
-}
-
-const LABEL = { start: 'text-ink', bench: 'text-muted', ir: 'text-leather' }
-
-function CardHead({ section, left, right }) {
-  const pts = (x) => one(Math.round(x * 10) / 10)
-  const starter = section.group === 'start'
-  return (
-    <div className="flex items-baseline justify-between gap-4 px-4 pb-1 pt-3">
-      <h3 className={`font-display text-lg font-bold ${LABEL[section.group]}`}>
-        {section.label}
-        {starter && <span className="ml-3 tabular text-lane">{pts(left)}</span>}
-        {section.note && <span className="ml-2 font-sans text-xs font-normal text-muted">{section.note}</span>}
-      </h3>
-      {starter && right != null && <p className="font-display text-lg font-bold tabular text-leather">{pts(right)}</p>}
-    </div>
-  )
-}
+const GROUP_NOTE = { bench: "Bench, doesn't count toward your total", ir: "Injured reserve, can't play while here" }
 
 function DayHeads({ week }) {
   return week.dates.map((d, i) => (
@@ -185,7 +141,7 @@ function WeekCell({ r, lockIn, align = 'right' }) {
   if (r.empty) return <td />
   const starter = r.slot !== 'BN' && r.slot !== 'IR'
   return (
-    <td className={align === 'right' ? 'pr-3 text-right' : 'pl-3 text-left'}>
+    <td className={align === 'right' ? 'pr-2 text-right' : 'pl-2 text-left'}>
       <span className={`font-display text-lg font-bold ${starter ? 'text-ink' : ''}`}>{one(Math.round(r.value * 10) / 10)}</span>
       {lockIn && r.advice && starter && (
         <span className={`block text-[11px] font-semibold ${r.advice === 'Lock' ? 'text-leather' : 'text-muted'}`}>{r.advice}</span>
@@ -201,119 +157,51 @@ function DayCells({ r }) {
   return r.cells.map((c, i) => <Cell key={i} c={c} quiet={quiet} />)
 }
 
-function SideCols() {
+function TeamPanel({ team, week, lockIn, side }) {
+  const starters = team.groups.find((g) => g.key === 'start')?.rows || []
+  const locked = starters.reduce((sum, r) => sum + (r.locked ? r.value : 0), 0)
+  const pts = (x) => one(Math.round(x * 10) / 10)
   return (
-    <colgroup>
-      <col className="w-[172px]" /><col className="w-14" />
-      {Array.from({ length: 7 }, (_, i) => <col key={`a${i}`} className="w-11" />)}
-      <col className="w-14" />
-      {Array.from({ length: 7 }, (_, i) => <col key={`b${i}`} className="w-11" />)}
-      <col className="w-14" /><col className="w-[172px]" />
-    </colgroup>
-  )
-}
-
-function SideBySide({ me, opp, week, lockIn }) {
-  const mine = sections(me)
-  const theirs = sections(opp)
-  return (
-    <div>
-      <div className="flex items-end justify-between gap-6">
-        <div>
-          <h2 className="font-display text-2xl font-bold">{me.name}</h2>
-          <p className="text-sm text-muted">Projected {one(me.total.value)}, {one(me.sofar)} scored so far</p>
-        </div>
-        <div className="text-right">
-          <h2 className="font-display text-2xl font-bold">{opp.name}</h2>
-          <p className="text-sm text-muted">Projected {one(opp.total.value)}, {one(opp.sofar)} scored so far</p>
-        </div>
+    <section aria-label={team.name} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-paper">
+      <header className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 px-4 py-3 ${side === 'me' ? 'border-lane' : 'border-leather'}`}>
+        <h2 className="font-display text-2xl font-bold">{team.name}</h2>
+        <p className="flex gap-5 text-sm text-muted">
+          <span>{lockIn ? 'Locked' : 'Scored'} <span className="font-display text-lg font-bold text-ink tabular">{pts(lockIn ? locked : team.sofar)}</span></span>
+          <span>Projected <span className={`font-display text-lg font-bold tabular ${side === 'me' ? 'text-lane' : 'text-leather'}`}>{pts(team.total.value)}</span></span>
+        </p>
+      </header>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[600px] table-fixed text-sm tabular">
+          <colgroup>
+            <col className="w-14" /><col className="w-[150px]" /><col className="w-14" />
+            {Array.from({ length: 7 }, (_, i) => <col key={i} />)}
+          </colgroup>
+          <thead>
+            <tr className="border-b border-rule text-[11px] text-muted">
+              <th className="py-1.5 pl-4 text-left font-normal">Slot</th>
+              <th className="text-left font-normal">Player</th>
+              <th className="pr-2 text-right font-normal">Week</th>
+              <DayHeads week={week} />
+            </tr>
+          </thead>
+          {team.groups.map((g) => (
+            <tbody key={g.key} className={g.key === 'start' ? '' : 'border-t-2 border-dashed border-rule'}>
+              {GROUP_NOTE[g.key] && (
+                <tr><th colSpan={10} scope="colgroup" className={`px-4 pb-0.5 pt-2 text-left text-[11px] font-semibold ${GROUPS[g.key].slot}`}>{GROUP_NOTE[g.key]}</th></tr>
+              )}
+              {g.rows.map((r, i) => (
+                <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
+                  <td className={`py-1.5 pl-4 text-xs font-bold ${GROUPS[g.key].slot}`}>{r.slot}</td>
+                  <PlayerCell r={r} />
+                  <WeekCell r={r} lockIn={lockIn} />
+                  <DayCells r={r} />
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
       </div>
-      <div className="mt-4 grid gap-4">
-        {mine.map((sec, si) => {
-          const other = theirs[si].rows
-          const n = Math.max(sec.rows.length, other.length)
-          if (!n) return null
-          return (
-            <section key={sec.key} aria-label={sec.label} className={`overflow-hidden rounded-lg border ${CARD[sec.group]}`}>
-              <CardHead section={sec} left={subtotal(sec.rows)} right={subtotal(other)} />
-              <table className="w-full table-fixed text-sm tabular">
-                <SideCols />
-                <thead>
-                  <tr className="border-b border-rule text-[11px] text-muted">
-                    <th className="pl-4 text-left font-normal">Player</th>
-                    <th className="pr-3 text-right font-normal">Week</th>
-                    <DayHeads week={week} small />
-                    <th className="bg-ink/5 text-center font-normal">Slot</th>
-                    <DayHeads week={week} small />
-                    <th className="pl-3 text-left font-normal">Week</th>
-                    <th className="pr-4 text-right font-normal">Player</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from({ length: n }, (_, i) => {
-                    const a = sec.rows[i] || { slot: sec.rows[0]?.slot || other[0]?.slot, empty: true }
-                    const b = other[i] || { slot: a.slot, empty: true }
-                    return (
-                      <tr key={i} className={`border-b border-rule last:border-0 ${sec.group === 'start' ? '' : 'text-muted'}`}>
-                        <PlayerCell r={a} pad="pl-4" />
-                        <WeekCell r={a} lockIn={lockIn} />
-                        <DayCells r={a} />
-                        <td className={`bg-ink/5 text-center text-xs font-bold ${LABEL[sec.group]}`}>{a.slot}</td>
-                        <DayCells r={b} />
-                        <WeekCell r={b} lockIn={lockIn} align="left" />
-                        <PlayerCell r={b} align="right" pad="pr-4" />
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </section>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
-function TeamTable({ team, week, lockIn }) {
-  return (
-    <div className="min-w-0">
-      <h2 className="font-display text-2xl font-bold">{team.name}</h2>
-      <p className="text-sm text-muted">Projected {one(team.total.value)}, {one(team.sofar)} scored so far</p>
-      <div className="mt-3 grid gap-3">
-        {sections(team).filter((sec) => sec.rows.length).map((sec) => (
-          <section key={sec.key} aria-label={sec.label} className={`overflow-hidden rounded-lg border ${CARD[sec.group]}`}>
-            <CardHead section={sec} left={subtotal(sec.rows)} />
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] table-fixed text-sm tabular">
-                <colgroup>
-                  <col className="w-14" /><col className="w-[172px]" /><col className="w-14" />
-                  {Array.from({ length: 7 }, (_, i) => <col key={i} />)}
-                </colgroup>
-                <thead>
-                  <tr className="border-b border-rule text-left text-[11px] text-muted">
-                    <th className="pl-4 pr-2 font-normal">Slot</th>
-                    <th className="pr-2 font-normal">Player</th>
-                    <th className="pr-3 text-right font-normal">Week</th>
-                    <DayHeads week={week} small />
-                  </tr>
-                </thead>
-                <tbody>
-                  {sec.rows.map((r, i) => (
-                    <tr key={r.pid || `${sec.key}${i}`} className={`border-b border-rule last:border-0 ${sec.group === 'start' ? '' : 'text-muted'}`}>
-                      <td className={`py-1.5 pl-4 pr-2 text-xs font-bold ${LABEL[sec.group]}`}>{r.slot}</td>
-                      <PlayerCell r={r} />
-                      <WeekCell r={r} lockIn={lockIn} />
-                      <DayCells r={r} />
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        ))}
-      </div>
-    </div>
+    </section>
   )
 }
 
