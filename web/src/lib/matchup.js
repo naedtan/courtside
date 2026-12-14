@@ -7,7 +7,7 @@ export function cdf(z) {
   const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z / 2)
   return z >= 0 ? (1 + y) / 2 : (1 - y) / 2
 }
-const expMax = (mu, sd, c) => {
+export const expMax = (mu, sd, c) => {
   if (sd <= 0) return Math.max(mu, c)
   const d = (mu - c) / sd
   return mu * cdf(d) + sd * pdf(d) + c * cdf(-d)

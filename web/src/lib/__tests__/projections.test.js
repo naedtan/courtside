@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { weekDates, weekRows } from '../projections'
+import { lockInValue, weekDates, weekRows } from '../projections'
 
-const row = (id, fpts, extra = {}) => ({ player_id: id, name: id, fpts, minutes: 30, stats: { pts: fpts / 2 }, sleeper_fpts: fpts - 1, ...extra })
+const row = (id, fpts, extra = {}) => ({ player_id: id, name: id, fpts, floor: fpts - 10, ceiling: fpts + 10, minutes: 30, stats: { pts: fpts / 2 }, sleeper_fpts: fpts - 1, ...extra })
 
 describe('weekDates', () => {
   it('keeps days from today through Sunday', () => {
@@ -11,16 +11,24 @@ describe('weekDates', () => {
   })
 })
 
+describe('lockInValue', () => {
+  it('is the projection for a single game and grows with more chances', () => {
+    expect(lockInValue([30])).toBe(30)
+    expect(lockInValue([30, 30])).toBeGreaterThan(30)
+    expect(lockInValue([30, 30, 30])).toBeGreaterThan(lockInValue([30, 30]))
+  })
+})
+
 describe('weekRows', () => {
-  it('sums games and skips the ones a player sits', () => {
+  it('values a player by Lock-In and skips games they sit', () => {
     const [a, b] = weekRows([
       [row('a', 30), row('b', 20)],
       [row('a', 40), row('b', 0, { out: true, injury_status: 'Out' })],
     ])
-    expect(a).toMatchObject({ games: 2, fpts: 70, sleeper_fpts: 68, out: false, stats: { pts: 35 } })
-    expect(b).toMatchObject({ games: 1, out_games: 1, fpts: 20, injury_status: 'Out', out: false })
-    expect(a.floor).toBeLessThan(70)
-    expect(a.ceiling).toBeGreaterThan(70)
+    expect(a).toMatchObject({ games: 2, out: false, stats: { pts: 17.5 }, floor: 30, ceiling: 50 })
+    expect(a.fpts).toBeGreaterThan(40)
+    expect(a.fpts).toBeLessThan(70)
+    expect(b).toMatchObject({ games: 1, out_games: 1, fpts: 20, sleeper_fpts: 19, injury_status: 'Out', out: false })
   })
 
   it('marks a player out when they sit every game', () => {

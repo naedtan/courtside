@@ -23,7 +23,7 @@ export default function App() {
 
   const projectedDays = useMemo(() => (m?.days || []).filter((d) => d.projected), [m])
   const thisWeek = useMemo(() => (m ? weekDates(projectedDays, m.today) : []), [m, projectedDays])
-  const isWeek = dateParam === 'week' && thisWeek.length > 0
+  const isWeek = (!dateParam || dateParam === 'week') && thisWeek.length > 0
   const date = isWeek ? 'week' : projectedDays.some((d) => d.date === dateParam) ? dateParam : projectedDays.find((d) => d.date >= m.today)?.date
   const slate = useSlate(isWeek ? null : date, m?.generated_at)
   const weekSlates = useSlates(isWeek ? thisWeek : [], m?.generated_at)
