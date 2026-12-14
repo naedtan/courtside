@@ -106,18 +106,18 @@ def tipoffs(dates: list[str]) -> dict:
     """Tip-off times (UTC, ISO) keyed by (ET date, home team). Sleeper's schedule has dates only, so
     times come from ESPN's public scoreboard. Any failure just leaves the times out."""
     try:
-        r = requests.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
-                         params={"dates": f"{dates[0].replace('-', '')}-{dates[-1].replace('-', '')}", "limit": 300},
-                         timeout=30)
-        r.raise_for_status()
         out = {}
-        for ev in r.json().get("events", []):
-            when = pd.Timestamp(ev["date"])
-            et = when.tz_convert("America/New_York").strftime("%Y-%m-%d")
-            for c in ev["competitions"][0]["competitors"]:
-                if c.get("homeAway") == "home":
-                    code = c["team"]["abbreviation"]
-                    out[(et, ESPN_TEAM.get(code, code))] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+        for day in pd.date_range(dates[0], dates[-1]):
+            r = requests.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard",
+                             params={"dates": day.strftime("%Y%m%d")}, timeout=30)
+            r.raise_for_status()
+            for ev in r.json().get("events", []):
+                when = pd.Timestamp(ev["date"])
+                et = when.tz_convert("America/New_York").strftime("%Y-%m-%d")
+                for c in ev["competitions"][0]["competitors"]:
+                    if c.get("homeAway") == "home":
+                        code = c["team"]["abbreviation"]
+                        out[(et, ESPN_TEAM.get(code, code))] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
         log(f"Tip-off times for {len(out)} games")
         return out
     except Exception as e:  # noqa: BLE001 - times are a nice-to-have
