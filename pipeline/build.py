@@ -32,7 +32,7 @@ from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
 from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
 
 SEASON = int(os.environ.get("SEASON", "2026"))  # Sleeper season year: 2026 = 2026-27
-DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "3"))
+DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "8"))  # covers the rest of this Sleeper week
 SUPPORTED = set(STAT_COLS) - {"min"}
 RECENT = 10
 
@@ -98,14 +98,42 @@ def slate_days(sched: pd.DataFrame, today: str) -> list[dict]:
     return days
 
 
-def player_history(games: pd.DataFrame, ids: set[str], weights: dict) -> dict:
-    df = games[(games.season == SEASON) & games.player_id.astype(str).isin(ids)].copy()
+def weeks(today: str) -> list[dict]:
+    """This Sleeper week and next (Mon-Sun): every team's games, for the matchup view."""
+    sched = json.loads((fetch.DATA / str(SEASON) / "schedule.json").read_text())
+    current = next((g["week"] for g in sorted(sched, key=lambda g: g["date"]) if g["date"] >= today), None)
+    if current is None:
+        return []
+    out = []
+    for w in (current, current + 1):
+        games = sorted((g for g in sched if g["week"] == w), key=lambda g: g["date"])
+        if not games:
+            continue
+        start = pd.Timestamp(games[0]["date"]) - pd.Timedelta(days=pd.Timestamp(games[0]["date"]).weekday())
+        teams: dict[str, list] = {}
+        for g in games:
+            for side, other, home in (("home", "away", True), ("away", "home", False)):
+                teams.setdefault(g[side]["team"], []).append({
+                    "date": g["date"], "opp": g[other]["team"], "home": home, "status": g["status"],
+                })
+        out.append({"week": w, "dates": [(start + pd.Timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)],
+                    "teams": teams})
+    return out
+
+
+def player_history(games: pd.DataFrame, ids: set[str] | None, weights: dict) -> dict:
+    """Recent games and season averages. ids=None means every player with a game this season."""
+    df = games[games.season == SEASON].copy()
+    if ids is not None:
+        df = df[df.player_id.astype(str).isin(ids)]
     df["fpts"] = fantasy_points(df, weights)
     out = {}
     for pid, g in df.groupby("player_id"):
         played = g[g.played == 1].sort_values("date", ascending=False)
         keys = ["min", "pts", "reb", "ast", "stl", "blk", "to", "tpm", "dd", "td", "fpts"]
+        last = g.sort_values("date").iloc[-1]
         out[str(pid)] = {
+            "name": last["name"], "team": last["team"], "pos": last.get("pos"),
             "games_played": int(len(played)),
             "games_missed": int((g.played == 0).sum()),
             "season_avg": {k: round(float(played[k].mean()), 1) for k in keys} if len(played) else {},
@@ -146,7 +174,8 @@ def main() -> None:
         written.append(day["date"])
         log(f"{day['date']}: {len(rows)} players projected in {time.time() - t:.0f}s")
 
-    write("players.json", player_history(load_games(), ids, score["weights"]))
+    write("players.json", player_history(load_games(), None, score["weights"]))
+    write("weeks.json", weeks(today))
     write("meta.json", {
         "generated_at": time.time(),
         "today": today,

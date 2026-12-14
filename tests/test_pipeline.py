@@ -24,9 +24,10 @@ def test_player_history_scores_recent_games():
     rows = []
     for i in range(12):
         rows.append({"player_id": "7", "season": build.SEASON, "date": pd.Timestamp("2026-11-01") + pd.Timedelta(days=i),
-                     "opp": "BOS", "home": 1, "played": int(i != 3), "min": 30.0, "pts": 20.0, "reb": 5.0, "ast": 5.0,
+                     "opp": "BOS", "home": 1, "name": "P", "team": "LAL", "pos": "G", "played": int(i != 3), "min": 30.0, "pts": 20.0, "reb": 5.0, "ast": 5.0,
                      "stl": 1.0, "blk": 0.0, "to": 2.0, "tpm": 2.0, "dd": 0.0, "td": 0.0})
     hist = build.player_history(pd.DataFrame(rows), {"7"}, {"pts": 1, "reb": 1, "ast": 1})
+    assert hist["7"]["name"] == "P"
     p = hist["7"]
     assert p["games_played"] == 11 and p["games_missed"] == 1
     assert len(p["games"]) == build.RECENT and p["games"][0]["date"] == "2026-11-12"

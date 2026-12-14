@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useMeta, usePlayers, useSlate } from './lib/api'
+import { useMeta, usePlayers, useSlate, useWeeks } from './lib/api'
+import MatchupView from './components/MatchupView'
 import { useRefresh } from './lib/useRefresh'
 import { useUrlParam } from './lib/useUrlParam'
 import { dayName } from './lib/format'
@@ -15,6 +16,8 @@ export default function App() {
   const m = meta.data
   const [dateParam, setDateParam] = useUrlParam('date')
   const [playerId, setPlayerId] = useUrlParam('player')
+  const [tab, setTab] = useUrlParam('tab')
+  const weeks = useWeeks(m?.generated_at)
   const [scoringOpen, setScoringOpen] = useState(false)
   const [refresh, startRefresh] = useRefresh(m?.generated_at)
 
@@ -44,7 +47,9 @@ export default function App() {
         meta={m}
         days={projectedDays}
         date={date}
-        onDate={(d) => { setDateParam(d); setPlayerId(null) }}
+        onDate={(d) => { setDateParam(d); setPlayerId(null); setTab(null) }}
+        tab={tab === 'matchup' ? 'matchup' : 'slate'}
+        onTab={(t) => { setTab(t === 'matchup' ? 'matchup' : null); setPlayerId(null) }}
         onOpenScoring={() => setScoringOpen(true)}
         scoringName={league?.name || m?.scoring.name}
         refresh={refresh}
@@ -56,7 +61,9 @@ export default function App() {
             The site hasn&apos;t been given any data. Run the &ldquo;Update projections&rdquo; Action on GitHub, or locally run{' '}
             <code>python pipeline/build.py</code>.
           </Notice>
-        ) : !m ? null : !date ? (
+        ) : !m ? null : tab === 'matchup' ? (
+          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} weights={weights} onSignIn={() => setScoringOpen(true)} />
+        ) : !date ? (
           <Notice title="No games in the next few days">Projections appear here once the schedule has games.</Notice>
         ) : slate.isError ? (
           <Notice title="This day's projections didn't load">{slate.error.message}</Notice>
