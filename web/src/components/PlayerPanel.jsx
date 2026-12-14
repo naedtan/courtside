@@ -4,7 +4,7 @@ import Headshot from './Headshot'
 
 const STATS = [['pts', 'Points'], ['reb', 'Rebounds'], ['ast', 'Assists'], ['tpm', '3-pointers'], ['stl', 'Steals'], ['blk', 'Blocks'], ['to', 'Turnovers']]
 
-export default function PlayerPanel({ id, projection: p, history: info, onClose }) {
+export default function PlayerPanel({ id, projection: p, history: info, upcoming = [], onClose }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -48,8 +48,7 @@ export default function PlayerPanel({ id, projection: p, history: info, onClose 
         {info && (
           <>
             <section className="mt-8">
-              <h3 className="font-display text-2xl font-bold">Last {info.games.length} games</h3>
-              <RecentChart games={info.games} line={p?.fpts} />
+              <RecentChart games={info.games} line={p?.fpts} upcoming={upcoming} />
             </section>
 
             <section className="mt-8">
@@ -88,32 +87,55 @@ export default function PlayerPanel({ id, projection: p, history: info, onClose 
   )
 }
 
-function RecentChart({ games, line }) {
-  const rows = [...games].reverse()
-  const max = Math.max(10, line || 0, ...rows.map((g) => g.fpts)) * 1.1
+function RecentChart({ games, line, upcoming }) {
+  const past = [...games].reverse()
+  const max = Math.max(10, line || 0, ...past.map((g) => g.fpts), ...upcoming.map((g) => g.fpts)) * 1.05
+  const at = (g) => `${g.home ? '' : '@'}${g.opp}`
   return (
-    <div className="mt-3">
-      <div className="relative flex h-40 items-end gap-1 border-b border-ink/40">
-        {rows.map((g) => (
-          <div key={g.date} className="flex h-full flex-1 flex-col justify-end" title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`}>
-            <span className="mb-0.5 text-center text-[11px] tabular text-muted">{Math.round(g.fpts)}</span>
-            <div className={`w-full rounded-t-sm ${line != null && g.fpts >= line ? 'bg-lane' : 'bg-miss'}`} style={{ height: `${(Math.max(g.fpts, 0) / max) * 100}%` }} />
-          </div>
-        ))}
-        {line != null && (
-          <div className="pointer-events-none absolute inset-x-0 border-t-[3px] border-leather" style={{ bottom: `${(line / max) * 100}%` }} />
-        )}
+    <div className="relative mt-3 flex gap-1">
+      {past.map((g) => (
+        <Column key={g.date} title={`${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: ${one(g.fpts)} pts in ${Math.round(g.min)} min`} label={at(g)}>
+          <Bar value={g.fpts} max={max} className={line != null && g.fpts >= line ? 'bg-lane text-white' : 'bg-miss text-ink'} />
+        </Column>
+      ))}
+      {upcoming.map((g) => (
+        <Column
+          key={g.date}
+          title={g.out ? `${shortDate(g.date)}: out` : `${shortDate(g.date)} ${g.home ? 'vs' : 'at'} ${g.opp}: projected ${one(g.fpts)}`}
+          label={at(g)}
+          day={new Date(g.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' })}
+        >
+          {g.out ? (
+            <span className="mb-1 text-center text-[11px] font-semibold text-leather">Out</span>
+          ) : (
+            <Bar value={g.fpts} max={max} className="bg-lane-soft text-lane" />
+          )}
+        </Column>
+      ))}
+      {line != null && <div className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-ink/35" style={{ top: `${10 * (1 - line / max)}rem` }} />}
+    </div>
+  )
+}
+
+function Bar({ value, max, className }) {
+  const h = (Math.max(value, 0) / max) * 10
+  const inside = h >= 1.5
+  return (
+    <>
+      {!inside && <span className="mb-0.5 text-center font-display text-xs font-semibold tabular text-muted">{Math.round(value)}</span>}
+      <div className={`flex w-full items-end justify-center rounded-t-sm pb-1 ${className}`} style={{ height: `${h}rem` }}>
+        {inside && <span className="font-display text-xs font-semibold leading-none tabular">{Math.round(value)}</span>}
       </div>
-      <div className="mt-1 flex gap-1">
-        {rows.map((g) => (
-          <span key={g.date} className="flex-1 text-center font-display text-xs font-bold">{g.home ? '' : '@'}{g.opp}</span>
-        ))}
-      </div>
-      {line != null && (
-        <p className="mt-2 text-sm text-muted">
-          Beat the projection in {rows.filter((g) => g.fpts >= line).length} of {rows.length}. Gray bars fell short.
-        </p>
-      )}
+    </>
+  )
+}
+
+function Column({ title, label, day, children }) {
+  return (
+    <div className="min-w-0 flex-1" title={title}>
+      <div className="flex h-40 flex-col justify-end border-b border-ink/40">{children}</div>
+      <p className="mt-1 text-center font-display text-[11px] font-bold leading-tight tracking-tight">{label}</p>
+      {day && <p className="text-center text-[11px] leading-tight text-muted">{day}</p>}
     </div>
   )
 }

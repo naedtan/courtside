@@ -26,7 +26,7 @@ export default function App() {
   const isWeek = (!dateParam || dateParam === 'week') && thisWeek.length > 0
   const date = isWeek ? 'week' : projectedDays.some((d) => d.date === dateParam) ? dateParam : projectedDays.find((d) => d.date >= m.today)?.date
   const slate = useSlate(isWeek ? null : date, m?.generated_at)
-  const weekSlates = useSlates(isWeek ? thisWeek : [], m?.generated_at)
+  const weekSlates = useSlates(isWeek || playerId ? thisWeek : [], m?.generated_at)
   const players = usePlayers(m?.generated_at, !!playerId)
   const weeks = useWeeks(m?.generated_at, tab === 'matchup')
   const [league, setLeague] = useLeague()
@@ -37,6 +37,9 @@ export default function App() {
   const dayRows = (isWeek ? weekData : [slate.data?.rows || []]).map((day) => day.map(score))
   const rows = isWeek ? weekRows(dayRows) : dayRows[0]
   const loadError = isWeek ? weekSlates.find((q) => q.isError)?.error : slate.isError && slate.error
+  const upcoming = playerId && weekData.length
+    ? thisWeek.flatMap((d, i) => weekData[i].filter((r) => r.player_id === playerId).map((r) => ({ ...score(r), date: d })))
+    : []
   const history = useMemo(() => {
     const h = players.data?.[playerId]
     return h && weights ? { ...h, games: h.games.map((g) => ({ ...g, fpts: gamePoints(g, weights) })) } : h
@@ -83,6 +86,7 @@ export default function App() {
           id={playerId}
           projection={dayRows.flat().find((r) => r.player_id === playerId && !r.out) || dayRows.flat().find((r) => r.player_id === playerId)}
           history={history}
+          upcoming={upcoming}
           onClose={() => setPlayerId(null)}
         />
       )}
