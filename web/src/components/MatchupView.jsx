@@ -106,8 +106,6 @@ const GROUPS = {
   ir: { row: 'text-muted', slot: 'text-muted' },
 }
 
-const GROUP_NOTE = { ir: "Injured reserve, can't play while here" }
-
 function DayHeads({ week }) {
   return week.dates.map((d, i) => (
     <th key={d} className="py-1 text-center font-normal" title={d}>
@@ -190,9 +188,6 @@ function TeamPanel({ team, week, lockIn, side }) {
           </thead>
           {team.groups.map((g) => (
             <tbody key={g.key} className={g.key === 'start' ? '' : 'border-t-2 border-dashed border-rule'}>
-              {GROUP_NOTE[g.key] && (
-                <tr><th colSpan={9} scope="colgroup" className={`px-4 pb-0.5 pt-2 text-left text-[11px] font-semibold ${GROUPS[g.key].slot}`}>{GROUP_NOTE[g.key]}</th></tr>
-              )}
               {g.rows.map((r, i) => (
                 <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
                   <SlotCell r={r} group={g.key} lockIn={lockIn} />
