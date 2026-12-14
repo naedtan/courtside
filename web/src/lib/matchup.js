@@ -33,7 +33,7 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
     const slate = slates[date]
     if (slate) {
       const row = slate.rows.find((r) => r.player_id === pid)
-      if (!row) return { date, opp, out: true, proj: 0, sd: 0 }
+      if (!row || row.out) return { date, opp, out: true, proj: 0, sd: 0 }
       const r = rescore(row, base, weights)
       return { date, opp, proj: r.fpts, sleeper: r.sleeper_fpts, sd: gameSd(r.fpts), injury: row.injury_status, live: g.status !== 'pre_game' }
     }
@@ -91,7 +91,7 @@ export function buildTeam(t, { week, slates, base, weights, lockIn, histories })
     const injury = h?.injury
       || slateInjury.get(pid)
       || (w.cells.some((c) => c?.out) ? 'Out' : null)
-    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, injury, injuryNote: h?.injury_note, ...w }
+    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, pos: h?.pos, injury, injuryNote: h?.injury_note, ...w }
   }
   const starters = t.slots.map((slot, i) => {
     const pid = t.starters[i]
