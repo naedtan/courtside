@@ -108,11 +108,11 @@ function RecentChart({ games, line, upcoming }) {
           {g.out ? (
             <span className="mb-1 text-center text-[11px] font-semibold text-leather">Out</span>
           ) : (
-            <Bar value={g.fpts} max={max} className="border-2 border-b-0 border-dotted border-lane/70 text-lane" />
+            <Bar value={g.fpts} max={max} className="bg-lane-soft text-lane" />
           )}
         </Column>
       ))}
-      {line != null && <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dotted border-ink/50" style={{ top: `${10 * (1 - line / max)}rem` }} />}
+      {line != null && <div className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-ink/35" style={{ top: `${10 * (1 - line / max)}rem` }} />}
     </div>
   )
 }
