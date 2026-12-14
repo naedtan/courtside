@@ -67,7 +67,7 @@ def project(date, weights):
     slate = slate.merge(pd.DataFrame({"player_id": today.player_id, "sleeper_fp": sl_fp.values,
                                       "sleeper_min": sl.get("sp", 0) / 60}), on="player_id", how="left")
     slate = slate[(slate.played == 1) & (slate.n_prev_season >= 1)]
-    cols = ["name", "team", "opp", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct", "sleeper_fp",
+    cols = ["name", "team", "opp", "pos", "home", "injury_status", "min_hat", "fp_hat", "fp_struct", "fp_direct", "sleeper_fp",
             "sleeper_min", "team_out_min", "player_id", "game_id"]
     return slate[cols].sort_values("fp_hat", ascending=False)
 
@@ -122,6 +122,9 @@ def project_slate(date: str, scoring: dict | None = None) -> list[dict]:
             lr = last_rates.loc[r.player_id]
             stats = {k: round(float(lr[f"r_{k}"] * r.min_hat), 2) for k in ("pts", "reb", "ast", "stl", "blk", "to", "tpm")}
         out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
+                    "game_id": r.game_id, "pos": r.pos, "home": bool(r.home == 1),
+                    "injury_status": r.injury_status if isinstance(r.injury_status, str) else None,
+                    "sleeper_fpts": round(float(r.sleeper_fp), 1) if pd.notna(r.sleeper_fp) else None,
                     "minutes": round(float(r.min_hat), 1), "stats": stats, "fpts": round(float(r.fp_hat), 1),
                     "floor": round(max(0.0, r.fp_hat - 1.28 * sd), 1), "ceiling": round(r.fp_hat + 1.28 * sd, 1)})
     return out
