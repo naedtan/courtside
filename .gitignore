@@ -1,0 +1,7 @@
+.cache/
+__pycache__/
+.venv/
+node_modules/
+web/dist/
+model/data/
+.DS_Store
