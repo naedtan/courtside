@@ -52,12 +52,6 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
         <TeamPanel team={me} week={week} lockIn={lockIn} side="me" />
         {opp ? <TeamPanel team={opp} week={week} lockIn={lockIn} side="opp" /> : <p className="text-muted">No opponent this week.</p>}
       </div>
-      <p className="mt-6 max-w-[68ch] text-sm text-muted">
-        {lockIn
-          ? 'A locked player is worth their locked game. Anyone else is worth what you can expect from their games left, or from their latest game if it can still be locked. Projected totals fill the open slots with the best players on the roster, bench included.'
-          : 'Each player is worth their finished games plus the projections for games left. Projected totals add the points Sleeper has counted to the best lineup each day from the whole roster, bench included. Points by day adds up the games that count each day.'}{' '}
-        Faded games are ones that won't count toward the total. Injured reserve doesn't count. Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Scores and locks update from Sleeper every two minutes while one of these players is in a game, and after each game ends.
-      </p>
     </section>
   )
 }
