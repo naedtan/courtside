@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMeta, usePlayer, useSlate, useSlates, useWeeks } from './lib/api'
 import MatchupView from './components/MatchupView'
+import Home from './components/Home'
 import { useRefresh } from './lib/useRefresh'
 import { useUrlParam } from './lib/useUrlParam'
 import { dayName } from './lib/format'
@@ -18,6 +19,7 @@ export default function App() {
   const [dateParam, setDateParam] = useUrlParam('date')
   const [playerId, setPlayerId] = useUrlParam('player')
   const [tab, setTab] = useUrlParam('tab')
+  const view = tab === 'matchup' || tab === 'projections' ? tab : dateParam ? 'projections' : 'home'
   const [scoringOpen, setScoringOpen] = useState(false)
   const [refresh, refreshActions] = useRefresh(m?.generated_at)
 
@@ -28,7 +30,7 @@ export default function App() {
   const slate = useSlate(isWeek ? null : date, m?.generated_at)
   const weekSlates = useSlates(isWeek || playerId ? thisWeek : [], m?.generated_at)
   const player = usePlayer(playerId, m?.generated_at)
-  const weeks = useWeeks(m?.generated_at, tab === 'matchup')
+  const weeks = useWeeks(m?.generated_at, view !== 'projections')
   const [league, setLeague] = useLeague()
   const base = m?.scoring.weights
   const weights = league?.weights || base
@@ -46,8 +48,11 @@ export default function App() {
   }, [player.data, weights])
 
   useEffect(() => {
-    document.title = date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} projections | Courtside` : 'Courtside'
-  }, [date, m, isWeek])
+    document.title = view === 'projections' && date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} projections | Courtside`
+      : view === 'matchup' ? 'Matchup | Courtside' : 'Courtside'
+  }, [view, date, m, isWeek])
+
+  const open = (next, d = null) => { setTab(next); setDateParam(d); setPlayerId(null) }
 
   return (
     <div className="min-h-screen">
@@ -56,21 +61,24 @@ export default function App() {
         days={projectedDays}
         hasWeek={thisWeek.length > 0}
         date={date}
-        onDate={(d) => { setDateParam(d); setPlayerId(null); setTab(null) }}
-        tab={tab === 'matchup' ? 'matchup' : 'projections'}
-        onTab={(t) => { setTab(t === 'matchup' ? 'matchup' : null); setPlayerId(null) }}
+        onDate={(d) => open('projections', d)}
+        tab={view}
+        onTab={(t) => open(t === 'home' ? null : t)}
         onOpenScoring={() => setScoringOpen(true)}
         scoringName={league?.name || m?.scoring.name}
         refresh={refresh}
         onRefresh={refreshActions}
       />
-      <main className={`mx-auto px-4 pb-20 pt-6 sm:px-8 ${tab === 'matchup' ? 'max-w-[1640px]' : 'max-w-[1280px]'}`}>
+      <main className={`mx-auto px-4 pb-20 pt-6 sm:px-8 ${view === 'matchup' ? 'max-w-[1640px]' : 'max-w-[1280px]'}`}>
         {meta.isError ? (
           <Notice title="No projections yet">
             The site hasn&apos;t been given any data. Run the &ldquo;Update projections&rdquo; Action on GitHub, or locally run{' '}
             <code>python pipeline/build.py</code>.
           </Notice>
-        ) : !m ? null : tab === 'matchup' ? (
+        ) : !m ? null : view === 'home' ? (
+          <Home meta={m} weeks={weeks.data} league={league} base={base} weights={weights} score={score}
+            onPickLeague={() => setScoringOpen(true)} onOpen={open} onPlayer={setPlayerId} />
+        ) : view === 'matchup' ? (
           <MatchupView meta={m} weeks={weeks.data} league={league} base={base} weights={weights} onPickLeague={() => setScoringOpen(true)} />
         ) : !date ? (
           <Notice title="No games in the next few days">Projections appear here once the schedule has games.</Notice>

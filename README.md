@@ -2,6 +2,7 @@
 
 Fantasy projections for your Sleeper points league, on one screen.
 
+- **Home:** tonight's games with tip-off times, the top projections, and once you pick your league, your matchup score, chance to win and which of your players play tonight.
 - **Projections:** every player in the day's games, or the rest of the fantasy week, ranked by projected fantasy points, with a likely range (10th to 90th percentile) and Sleeper's own projection for comparison. Filter by game, position or name; sort by any stat.
 - **Player:** the projection by stat, and the last 10 games against it.
 - **Your league:** type your Sleeper username, pick a league, and projections and past games are rescored for it. The browser remembers it.

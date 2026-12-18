@@ -2,34 +2,20 @@ import { useState } from 'react'
 import PosTag from './PosTag'
 import Headshot from './Headshot'
 import { Notice } from './States'
-import { usePlayers, useSlates } from '../lib/api'
-import { buildTeam, winChance } from '../lib/matchup'
-import { useFollowLive, useSleeperLive, useSleeperMatchup } from '../lib/sleeper'
-import { INJURY, one } from '../lib/format'
+import { useMatchup } from '../lib/useMatchup'
+import { INJURY, one, tipTime } from '../lib/format'
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
-const tip = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-  .replace(/\s?([AP])M/i, (_, x) => x.toLowerCase())
 const tipTitle = (iso) => `Tip-off ${new Date(iso).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`
 
 export default function MatchupView({ meta, weeks, league, base, weights, onPickLeague }) {
   const [weekIdx, setWeekIdx] = useState(0)
   const week = weeks?.[weekIdx]
   const [modeOverride, setMode] = useState(null)
-  const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week)
-  const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
-  const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
-  const teams = new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))
-  const games = [...teams].flatMap((team) => (week?.teams[team] || []).map((g) => ({ ...g, team })))
-  const live = useSleeperLive(meta.season, week?.week, games)
-  useFollowLive(sleeper, live)
-  const projected = new Set(meta.days.filter((d) => d.projected).map((d) => d.date))
-  const slateQueries = useSlates((week?.dates || []).filter((d) => projected.has(d)), meta.generated_at)
-  const slates = Object.fromEntries(slateQueries.filter((q) => q.data).map((q) => [q.data.date, q.data]))
-  const slatesReady = slateQueries.every((q) => !q.isLoading)
+  const m = useMatchup({ meta, week, league, base, weights, lockIn: modeOverride })
 
-  if (!league?.userId) {
+  if (m.status === 'no-league') {
     return (
       <Notice title="Pick your Sleeper league to see your matchup">
         <button onClick={onPickLeague} className="font-semibold text-lane underline underline-offset-4">Pick your league</button>
@@ -37,16 +23,11 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
       </Notice>
     )
   }
-  if (!weeks?.length) return <Notice title="No schedule yet">The next projection run will add this week&apos;s games.</Notice>
-  if (sleeper.isError) return <Notice title="Your matchup didn't load">{sleeper.error.message}</Notice>
-  if (players.error) return <Notice title="Your players didn't load">{players.error.message}</Notice>
-  if (!sleeper.data || !players.data || !slatesReady || live.isLoading) return <p className="py-10 text-muted">Loading your matchup…</p>
+  if (m.status === 'no-week') return <Notice title="No schedule yet">The next projection run will add this week&apos;s games.</Notice>
+  if (m.status === 'error') return <Notice title={m.title}>{m.error.message}</Notice>
+  if (m.status === 'loading') return <p className="py-10 text-muted">Loading your matchup…</p>
 
-  const lockIn = modeOverride ?? sleeper.data.lockIn
-  const ctx = { week, slates, base, weights, lockIn, histories: players.data, live: live.data }
-  const me = buildTeam(sleeper.data.me, ctx)
-  const opp = sleeper.data.opp && buildTeam(sleeper.data.opp, ctx)
-  const chance = opp ? winChance(me.total, opp.total) : null
+  const { lockIn, me, opp, chance } = m
 
   return (
     <section aria-label="Matchup">
@@ -81,10 +62,10 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
   )
 }
 
-function WinBar({ me, opp, chance }) {
+export function WinBar({ me, opp, chance, className = 'mt-8' }) {
   const pct = Math.round(chance * 100)
   return (
-    <div className="mt-8">
+    <div className={className}>
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-sm text-muted">{me.name}</p>
@@ -211,7 +192,7 @@ function Cell({ c, quiet = false }) {
     <td className="px-0.5 py-1 text-center">
       <span className={`block rounded px-1 py-0.5 ${ring}`}>
         <span className="block text-[11px] font-semibold">{c.opp}</span>
-        {c.time && <span className="block text-[11px] leading-tight text-muted" title={tipTitle(c.time)}>{tip(c.time)}</span>}
+        {c.time && <span className="block text-[11px] leading-tight text-muted" title={tipTitle(c.time)}>{tipTime(c.time)}</span>}
         {c.actual != null ? <span className="block font-semibold">{one(c.actual)}</span>
           : c.dnp ? <span className="block text-[11px] text-leather">DNP</span>
             : c.out ? <span className="block text-[11px] font-semibold text-leather">OUT</span>

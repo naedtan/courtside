@@ -9,6 +9,9 @@ export const dayName = (iso, today) => {
 export const shortDate = (iso) =>
   new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
+export const tipTime = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  .replace(/\s?([AP])M/i, (_, x) => x.toLowerCase())
+
 export const one = (x) => (x == null ? '' : Number.isInteger(x) ? String(x) : x.toFixed(1))
 
 export const ago = (ts) => {
