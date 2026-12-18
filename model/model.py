@@ -2,6 +2,8 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+from features import game_outlook
+
 MIN_FEATS = [
     "min_ewm2", "min_ewm5", "min_ewm15", "min_last", "min_season", "exp_min", "min_share_proj",
     "start_ewm", "start_last", "played_last", "dnp_rate_10", "n_prev", "n_prev_season",
@@ -18,18 +20,25 @@ DIRECT_FEATS = sorted(set(MIN_FEATS + RATE_FEATS + ["fp_ewm3", "fp_ewm10"]))
 PARAMS = dict(objective="regression", learning_rate=0.03, n_estimators=400, num_leaves=15,
               min_child_samples=80, subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
               reg_lambda=5.0, verbose=-1)
+OPP_SWING = 2.0
 
 
 def trainable(df):
     return df[(df.played == 1) & (df.n_prev >= 1)]
 
 
+def neutral_opponent(df, league_total):
+    return df.assign(opp_def=1.0, **game_outlook(df, 0.0, league_total))
+
+
 class Projector:
-    def __init__(self, blend=0.5):
+    def __init__(self, blend=0.5, opp_swing=OPP_SWING):
         self.blend = blend
+        self.opp_swing = opp_swing
 
     def fit(self, df):
         tr = trainable(df)
+        self.league_total = tr["opp_total"].mean()
         self.m_min = lgb.LGBMRegressor(**PARAMS).fit(tr[MIN_FEATS], tr["min"])
         tr = tr.assign(min_hat=self.m_min.predict(tr[MIN_FEATS]))
         ok = tr[tr["min"] >= 3]
@@ -38,6 +47,16 @@ class Projector:
         return self
 
     def predict(self, df):
+        full = self._predict(df)
+        if self.opp_swing == 1:
+            return full
+        base = self._predict(neutral_opponent(df, self.league_total))
+        out = base + self.opp_swing * (full - base)
+        out["min_hat"] = out["min_hat"].clip(0, 48)
+        out[["rate_hat", "fp_struct", "fp_hat"]] = out[["rate_hat", "fp_struct", "fp_hat"]].clip(lower=0)
+        return out
+
+    def _predict(self, df):
         out = pd.DataFrame(index=df.index)
         out["min_hat"] = np.clip(self.m_min.predict(df[MIN_FEATS]), 0, 48)
         x = df.assign(min_hat=out["min_hat"])
