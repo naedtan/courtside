@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 
-const BASE = 'https://api.sleeper.app/v1'
+const API = 'https://api.sleeper.app'
+const LIVE_MS = 2 * 60_000
 
-export async function sleeper(path) {
-  const res = await fetch(BASE + path)
+export async function sleeper(path, root = `${API}/v1`) {
+  const res = await fetch(root + path)
   if (!res.ok) throw new Error(`Sleeper answered ${res.status}. Try again in a minute.`)
   return res.json()
 }
@@ -12,7 +13,7 @@ export function useSleeperMatchup(leagueId, userId, week) {
   return useQuery({
     queryKey: ['sleeper-matchup', leagueId, week],
     enabled: !!(leagueId && userId && week),
-    staleTime: 2 * 60_000,
+    refetchInterval: LIVE_MS,
     queryFn: async () => {
       const [league, rosters, users, matchups] = await Promise.all([
         sleeper(`/league/${leagueId}`), sleeper(`/league/${leagueId}/rosters`),
@@ -36,6 +37,7 @@ export function useSleeperMatchup(leagueId, userId, week) {
           players: match?.players || roster?.players || [],
           reserve: roster?.reserve || [],
           points: match?.players_points || {},
+          score: match?.points || 0,
         }
       }
       return {
@@ -44,6 +46,28 @@ export function useSleeperMatchup(leagueId, userId, week) {
         me: team(mine, myMatch),
         opp: oppMatch ? team(oppRoster, oppMatch) : null,
       }
+    },
+  })
+}
+
+export function useSleeperLive(season, week) {
+  return useQuery({
+    queryKey: ['sleeper-live', season, week],
+    enabled: !!(season && week),
+    refetchInterval: LIVE_MS,
+    queryFn: async () => {
+      const [schedule, stats] = await Promise.all([
+        sleeper(`/schedule/nba/regular/${season}`, API),
+        sleeper(`/stats/nba/${season}/${week}?season_type=regular`, API),
+      ])
+      const status = new Map()
+      for (const g of schedule || []) {
+        if (g.week !== week) continue
+        status.set(`${g.date}|${g.home?.team}`, g.status)
+        status.set(`${g.date}|${g.away?.team}`, g.status)
+      }
+      const box = new Map((stats || []).filter((r) => r.stats?.min > 0).map((r) => [`${r.player_id}|${r.date}`, r.stats]))
+      return { status, box }
     },
   })
 }
