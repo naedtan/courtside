@@ -15,6 +15,7 @@ export default function Home({ meta, weeks, league, base, weights, score, onPick
   const week = weeks?.find((w) => day && w.dates.includes(day.date)) || weeks?.[0]
   const slate = useSlate(day?.date, meta.generated_at)
   const live = useSleeperLive(meta.season, week?.week)
+  const m = useMatchup({ meta, week, league, base, weights })
   const rows = useMemo(() => (slate.data?.rows || []).filter((r) => !r.out).map(score).sort((a, b) => b.fpts - a.fpts), [slate.data, score])
 
   if (!day) return <Notice title="No games in the next few days">This page fills in once the schedule has games.</Notice>
@@ -24,34 +25,34 @@ export default function Home({ meta, weeks, league, base, weights, score, onPick
     const status = live.data?.status.get(`${day.date}|${g.home}`) || g.status
     const time = week?.teams[g.home]?.find((x) => x.date === day.date)?.time
     return { ...g, status, time }
-  }).sort((a, b) => (a.time || '').localeCompare(b.time || ''))
-  const first = games.find((g) => g.time)?.time
+  }).sort((a, b) => (a.time || '~').localeCompare(b.time || '~'))
+  const dayIdx = week ? week.dates.indexOf(day.date) : -1
+  const playing = m.status === 'ready' && dayIdx >= 0
+    ? m.me.groups
+      .filter((g) => g.key !== 'ir')
+      .flatMap((g) => g.rows)
+      .filter((r) => !r.empty && r.cells[dayIdx])
+      .map((r) => ({ ...r, cell: r.cells[dayIdx] }))
+    : []
 
   return (
     <div>
       <h1 className="font-display text-5xl font-extrabold leading-none tracking-tight sm:text-6xl">
         {when === 'Today' ? 'Tonight' : when}
       </h1>
-      <p className="mt-2 text-lg text-muted">
-        {day.games} {day.games === 1 ? 'game' : 'games'}
-        {first && `, first tip-off at ${tipTime(first)}`}
-      </p>
 
       <div className="mt-10 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-12">
-          <MatchupSummary meta={meta} week={week} date={day.date} when={when} league={league} base={base} weights={weights}
-            onPickLeague={onPickLeague} onOpen={() => onOpen('matchup')} onPlayer={onPlayer} />
+          <MatchupSummary m={m} playing={playing} when={when} onPickLeague={onPickLeague} onOpen={() => onOpen('matchup')} onPlayer={onPlayer} />
           <TopPlayers rows={rows} when={when} loading={slate.isLoading} onPlayer={onPlayer} onOpen={() => onOpen('projections', day.date)} />
         </div>
-        <Games games={games} when={when} />
+        <Games games={games} when={when} playing={playing} onPlayer={onPlayer} />
       </div>
     </div>
   )
 }
 
-function MatchupSummary({ meta, week, date, when, league, base, weights, onPickLeague, onOpen, onPlayer }) {
-  const m = useMatchup({ meta, week, league, base, weights })
-
+function MatchupSummary({ m, playing, when, onPickLeague, onOpen, onPlayer }) {
   if (m.status === 'no-league') {
     return (
       <section aria-label="Your matchup" className="border-l-4 border-lane bg-paper px-5 py-4">
@@ -66,13 +67,6 @@ function MatchupSummary({ meta, week, date, when, league, base, weights, onPickL
   if (m.status === 'no-week') return null
   if (m.status === 'error') return <Notice title={m.title}>{m.error.message}</Notice>
   if (m.status === 'loading') return <p className="text-muted">Loading your matchup…</p>
-
-  const dayIdx = week.dates.indexOf(date)
-  const playing = m.me.groups
-    .filter((g) => g.key !== 'ir')
-    .flatMap((g) => g.rows)
-    .filter((r) => !r.empty && r.cells[dayIdx])
-    .map((r) => ({ ...r, cell: r.cells[dayIdx] }))
 
   return (
     <section aria-label="Your matchup">
@@ -156,24 +150,41 @@ function TopPlayers({ rows, when, loading, onPlayer, onOpen }) {
   )
 }
 
-function Games({ games, when }) {
+function Games({ games, when, playing, onPlayer }) {
+  const slots = new Map()
+  for (const g of games) {
+    const key = g.time ? tipTime(g.time) : 'Time to be set'
+    slots.set(key, [...(slots.get(key) || []), g])
+  }
   return (
     <section aria-label="Games">
       <h2 className="font-display text-2xl font-bold">Games {when === 'Today' ? 'tonight' : when}</h2>
-      <ul className="mt-3 divide-y divide-rule border-y border-rule">
-        {games.map((g) => (
-          <li key={g.game_id} className="flex items-center justify-between gap-4 py-2.5">
-            <span className="font-semibold">
-              {g.away} <span className="font-normal text-muted">at</span> {g.home}
-            </span>
-            <span className="text-sm tabular text-muted">
-              {g.status === 'complete'
-                ? g.away_pts != null ? `${g.away_pts} to ${g.home_pts}, final` : 'Final'
-                : g.status === 'pre_game' ? (g.time ? tipTime(g.time) : '') : <span className="font-semibold text-leather">Live</span>}
-            </span>
+      <ol className="mt-3 space-y-5">
+        {[...slots].map(([time, list]) => (
+          <li key={time} className="border-t-2 border-ink pt-1.5">
+            <h3 className="font-display text-xl font-bold tabular">{time}</h3>
+            <ul className="mt-1 divide-y divide-rule">
+              {list.map((g) => (
+                <li key={g.game_id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="font-semibold">
+                    {g.away} <span className="font-normal text-muted">at</span> {g.home}
+                    {g.status === 'complete'
+                      ? <span className="ml-2 text-sm font-normal tabular text-muted">{g.away_pts != null ? `${g.away_pts}–${g.home_pts}` : 'Final'}</span>
+                      : g.status !== 'pre_game' && <span className="ml-2 text-sm text-leather">Live</span>}
+                  </span>
+                  <span className="flex -space-x-1.5">
+                    {playing.filter((r) => r.team === g.home || r.team === g.away).map((r) => (
+                      <button key={r.pid} onClick={() => onPlayer(r.pid)} title={r.name} aria-label={r.name} className="rounded-full ring-2 ring-lane">
+                        <Headshot id={r.pid} name={r.name} className="h-7 w-7 text-[10px]" />
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   )
 }
