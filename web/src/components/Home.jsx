@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import Headshot from './Headshot'
 import PosTag, { PosTags } from './PosTag'
 import { Notice } from './States'
-import { WinBar } from './MatchupView'
 import { useSlate } from '../lib/api'
 import { useMatchup } from '../lib/useMatchup'
 import { useSleeperLive } from '../lib/sleeper'
@@ -45,7 +44,7 @@ export default function Home({ meta, weeks, league, base, weights, score, onPick
 
       <div className="mt-10 grid gap-x-12 gap-y-12 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-12">
-          <MatchupSummary m={m} playing={playing} when={when} onPickLeague={onPickLeague} onOpen={() => onOpen('matchup')} onPlayer={onPlayer} />
+          <MatchupSummary m={m} dayIdx={dayIdx} when={when} onPickLeague={onPickLeague} onOpen={() => onOpen('matchup')} onPlayer={onPlayer} />
           <TopPlayers rows={rows} when={when} loading={slate.isLoading} onPlayer={onPlayer} onOpen={() => onOpen('projections', day.date)} />
         </div>
         <Games games={games} when={when} playing={playing} onPlayer={onPlayer} />
@@ -54,7 +53,7 @@ export default function Home({ meta, weeks, league, base, weights, score, onPick
   )
 }
 
-function MatchupSummary({ m, playing, when, onPickLeague, onOpen, onPlayer }) {
+function MatchupSummary({ m, dayIdx, when, onPickLeague, onOpen, onPlayer }) {
   if (m.status === 'no-league') {
     return (
       <section aria-label="Your matchup" className="border-l-4 border-lane bg-paper px-5 py-4">
@@ -70,53 +69,115 @@ function MatchupSummary({ m, playing, when, onPickLeague, onOpen, onPlayer }) {
   if (m.status === 'error') return <Notice title={m.title}>{m.error.message}</Notice>
   if (m.status === 'loading') return <p className="text-muted">Loading your matchup…</p>
 
+  const slots = pairSlots(m)
+  const settled = m.lockIn ? slots.filter(({ me, opp }) => (!me || me.locked) && (!opp || opp.locked)) : []
+  const open = slots.filter((s) => !settled.includes(s))
+  const tonight = when === 'Today' ? 'tonight' : when
+
   return (
     <section aria-label="Your matchup">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="font-display text-2xl font-bold">Your matchup</h2>
         <button onClick={onOpen} className="text-sm font-semibold text-lane underline underline-offset-4">Full matchup</button>
       </div>
-      {m.opp
-        ? <WinBar me={m.me} opp={m.opp} chance={m.chance} className="mt-4" />
-        : <p className="mt-2 text-muted">No opponent this week. You&apos;re projected for {one(Math.round(m.me.total.value * 10) / 10)}.</p>}
+      <Scoreboard m={m} />
 
-      <h3 className="mt-8 font-semibold">
-        {playing.length ? `Your players ${when === 'Today' ? 'tonight' : when}` : `None of your players have a game ${when === 'Today' ? 'tonight' : when}.`}
-      </h3>
-      {playing.length > 0 && (
-        <ul className="mt-2 divide-y divide-rule border-y border-rule">
-          {playing.map((r) => (
-            <li key={r.pid}>
-              <button onClick={() => onPlayer(r.pid)} className={`flex w-full items-center gap-3 py-2 text-left hover:bg-paper ${r.slot === 'BN' ? 'text-muted' : ''}`}>
-                <span className="w-12 shrink-0 text-xs font-semibold">{r.slot === 'BN' ? 'Bench' : <PosTag pos={r.slot} />}</span>
-                <Headshot id={r.pid} name={r.name} className="h-8 w-8" />
-                <span className="min-w-0 flex-1">
-                  <span className={`block truncate font-semibold ${r.slot === 'BN' ? '' : 'text-ink'}`}>{r.name}</span>
-                  <span className="block text-xs text-muted">
-                    {r.team} {r.cell.opp.startsWith('@') ? `at ${r.cell.opp.slice(1)}` : `vs ${r.cell.opp}`}
-                    {r.cell.time && !r.cell.live && r.cell.actual == null && `, ${tipTime(r.cell.time)}`}
-                    {r.injury && <span className="ml-1.5 font-semibold text-leather">{INJURY[r.injury] || r.injury}</span>}
-                  </span>
-                </span>
-                <DayScore c={r.cell} />
-              </button>
-            </li>
+      {m.lockIn && <h3 className="mt-6 font-semibold">Still in play</h3>}
+      <table className={`${m.lockIn ? 'mt-2' : 'mt-6'} w-full table-fixed border-t border-rule text-sm`}>
+        <colgroup><col /><col className="w-12 sm:w-14" /><col /></colgroup>
+        <tbody>
+          {open.map(({ slot, me, opp }, i) => (
+            <tr key={i} className="border-b border-rule">
+              <td className="py-2"><SlotPlayer r={me} dayIdx={dayIdx} tonight={tonight} onPlayer={onPlayer} /></td>
+              <td className="text-center"><PosTag pos={slot} /></td>
+              <td><SlotPlayer r={opp} dayIdx={dayIdx} tonight={tonight} onPlayer={onPlayer} right /></td>
+            </tr>
           ))}
-        </ul>
+        </tbody>
+      </table>
+
+      {settled.length > 0 && (
+        <>
+          <h3 className="mt-6 font-semibold">Both sides locked</h3>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {settled.map(({ slot, me, opp }, i) => (
+              <li key={i} className="flex items-center gap-2 rounded border border-rule bg-paper px-2 py-1"
+                title={`${me?.name || 'Empty'} ${me ? r1(me.value) : ''}, ${opp?.name || 'Empty'} ${opp ? r1(opp.value) : ''}`}>
+                <span className="font-display font-bold text-lane tabular">{me ? r1(me.value) : '–'}</span>
+                <PosTag pos={slot} />
+                <span className="font-display font-bold tabular">{opp ? r1(opp.value) : '–'}</span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )
 }
 
-function DayScore({ c }) {
-  if (c.actual != null) return <span className="text-right"><span className="block font-display text-xl font-bold leading-tight">{one(c.actual)}</span><span className="block text-[11px] text-muted">{c.locked ? 'Locked' : 'Final'}</span></span>
-  if (c.dnp) return <span className="text-sm font-semibold text-leather">DNP</span>
-  if (c.out) return <span className="text-sm font-semibold text-leather">Out</span>
+const r1 = (x) => one(Math.round(x * 10) / 10)
+
+function pairSlots(m) {
+  const starters = (t) => t?.groups.find((g) => g.key === 'start')?.rows || []
+  const opp = starters(m.opp)
+  return starters(m.me).map((r, i) => ({
+    slot: r.slot,
+    me: r.empty ? null : r,
+    opp: !opp[i] || opp[i].empty ? null : opp[i],
+  }))
+}
+
+function Scoreboard({ m }) {
+  const side = (t, right = false) => (
+    <div className={right ? 'text-right' : ''}>
+      <p className="text-sm text-muted">{t.name}</p>
+      <p className="font-display text-4xl font-extrabold leading-none tabular">{r1(t.total.value)}</p>
+      <p className="mt-1 text-sm text-muted">{m.lockIn ? 'Locked' : 'Scored'} <span className="font-semibold text-ink">{r1(t.sofar)}</span></p>
+    </div>
+  )
+  if (!m.opp) return <div className="mt-4">{side(m.me)}</div>
+  const pct = Math.round(m.chance * 100)
   return (
-    <span className="text-right">
-      <span className="block font-display text-xl font-bold leading-tight">{one(Math.round(c.proj * 10) / 10)}</span>
-      <span className="block text-[11px] text-muted">{c.live ? 'Playing now' : 'Projected'}</span>
-    </span>
+    <div className="mt-4 flex items-end justify-between gap-4">
+      {side(m.me)}
+      <p className="pb-6 text-center font-display text-xl font-bold">
+        <span className={pct >= 50 ? 'text-lane' : 'text-ink'}>{pct}%</span>
+        <span className="block font-sans text-xs font-normal text-muted">chance to win</span>
+      </p>
+      {side(m.opp, true)}
+    </div>
+  )
+}
+
+function gameNote(r, dayIdx, tonight) {
+  if (r.locked) return 'Locked'
+  const c = r.cells[dayIdx]
+  if (!c) return `No game ${tonight}`
+  if (c.out) return 'Out'
+  if (c.dnp) return 'DNP'
+  if (c.actual != null) return 'Final'
+  if (c.live) return 'Playing now'
+  const where = c.opp.startsWith('@') ? `at ${c.opp.slice(1)}` : `vs ${c.opp}`
+  return c.time ? `${where}, ${tipTime(c.time)}` : where
+}
+
+function SlotPlayer({ r, dayIdx, tonight, onPlayer, right = false }) {
+  if (!r) return <span className={`block text-xs italic text-muted ${right ? 'text-right' : ''}`}>Empty</span>
+  const plays = r.cells[dayIdx]
+  return (
+    <button onClick={() => onPlayer(r.pid)} className={`flex w-full items-center gap-2 ${right ? 'flex-row-reverse text-right' : 'text-left'}`}>
+      <span className="hidden shrink-0 sm:block"><Headshot id={r.pid} name={r.name} className="h-8 w-8 text-[10px]" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{r.name}</span>
+        <span className={`block truncate text-xs ${r.injury && !r.locked ? 'text-leather' : 'text-muted'}`}>
+          {gameNote(r, dayIdx, tonight)}
+          {r.injury && !r.locked && !plays?.out && ` (${INJURY[r.injury] || r.injury})`}
+        </span>
+      </span>
+      <span className={`inline-block shrink-0 min-w-[2.75rem] rounded px-1 py-0.5 text-center font-display text-lg font-bold tabular ${r.locked ? 'bg-lane text-paper' : plays ? 'text-ink' : 'text-muted'}`}>
+        {r1(r.value)}
+      </span>
+    </button>
   )
 }
 
