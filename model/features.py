@@ -6,6 +6,7 @@ from scoring import RATE_STATS, EVENT_STATS, SLEEPER_DEFAULT, fantasy_points
 PRIOR_MIN = 250.0
 RATE_HALFLIFE = 12
 EVENT_PRIOR_GAMES = 10
+HOME_EDGE = 2.5
 
 
 def _ewm_prev(s: pd.Series, halflife, by):
@@ -75,6 +76,11 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
     return df
 
 
+def game_outlook(df, opp_diff, opp_total):
+    margin = df["team_diff"] - opp_diff + np.where(df["home"] == 1, HOME_EDGE, -HOME_EDGE)
+    return {"exp_margin": margin, "blowout": margin.abs(), "pace_proxy": (df["team_total"] + opp_total) / 2}
+
+
 def _team_context(df):
     df["exp_min"] = df["min_ewm5"].fillna(0) * (df["played_last"] > 0) + df["min_ewm15"].fillna(0) * (df["played_last"] == 0)
     rot = (df["min_ewm15"].fillna(0) >= 12) & (df["dnp_rate_10"].fillna(1) < 0.7)
@@ -109,7 +115,5 @@ def _team_context(df):
                                                 "def_factor": "opp_def"})[["date", "opp", "opp_diff", "opp_total", "opp_def"]],
                        on="date", by="opp", allow_exact_matches=False)
     df = df.sort_values(["player_id", "date", "game_id"]).reset_index(drop=True)
-    df["exp_margin"] = df["team_diff"] - df["opp_diff"] + np.where(df["home"] == 1, 2.5, -2.5)
-    df["blowout"] = df["exp_margin"].abs()
-    df["pace_proxy"] = (df["team_total"] + df["opp_total"]) / 2
+    df = df.assign(**game_outlook(df, df["opp_diff"], df["opp_total"]))
     return df.drop(columns=[c for c in df.columns if c.startswith("_")])
