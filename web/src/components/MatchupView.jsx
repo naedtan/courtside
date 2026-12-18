@@ -196,7 +196,8 @@ const dayShade = (date, today) => (date < today ? 'bg-chalk' : date === today ? 
 
 function cellState(c) {
   if (c.locked) return 'locked'
-  if (c.dnp || c.out) return 'miss'
+  if (c.dnp) return 'unused'
+  if (c.out) return 'miss'
   if (c.live) return 'live'
   if (c.actual != null) return c.counts ? 'scored' : 'unused'
   return c.counts ? 'ahead' : 'spare'
