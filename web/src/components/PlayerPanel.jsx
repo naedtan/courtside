@@ -37,11 +37,11 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
 
         {p && (
           <section className="mt-8">
-            <p className="font-display text-6xl font-extrabold leading-none text-leather">{one(p.fpts)}</p>
-            <p className="mt-1 text-muted">
-              projected fantasy points in {one(p.minutes)} minutes. Likely range {one(p.floor)} to {one(p.ceiling)}
-              {p.sleeper_fpts != null && <>; Sleeper projects {one(p.sleeper_fpts)}</>}.
-            </p>
+            <div className="flex items-center gap-3">
+              <p className="font-display text-6xl font-extrabold leading-none text-leather">{one(p.fpts)}</p>
+              <RangeBar fpts={p.fpts} floor={p.floor} ceiling={p.ceiling} />
+            </div>
+            <p className="mt-1 text-muted">projected fantasy points in {one(p.minutes)} minutes</p>
           </section>
         )}
 
@@ -84,6 +84,22 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
         )}
       </div>
     </aside>
+  )
+}
+
+function RangeBar({ fpts, floor, ceiling }) {
+  const at = ceiling > floor ? Math.min(1, Math.max(0, (fpts - floor) / (ceiling - floor))) : 0.5
+  const label = `Likely range ${one(floor)} to ${one(ceiling)}`
+  return (
+    <div title={label} aria-label={label} className="flex h-16 items-stretch gap-1.5">
+      <div className="relative w-1.5 rounded-full bg-leather-soft">
+        <div className="absolute left-1/2 h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-paper bg-leather" style={{ bottom: `${at * 100}%` }} />
+      </div>
+      <div className="flex flex-col justify-between font-display text-xs font-semibold leading-none tabular text-muted">
+        <span>{one(ceiling)}</span>
+        <span>{one(floor)}</span>
+      </div>
+    </div>
   )
 }
 

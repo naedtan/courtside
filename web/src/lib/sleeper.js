@@ -1,7 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 const API = 'https://api.sleeper.app'
-const LIVE_MS = 2 * 60_000
+const MINUTE = 60_000
+const LIVE_MS = 2 * MINUTE
+const UNTIMED_MS = 15 * MINUTE
+const MAX_WAIT_MS = 6 * 60 * MINUTE
 
 export async function sleeper(path, root = `${API}/v1`) {
   const res = await fetch(root + path)
@@ -13,7 +17,7 @@ export function useSleeperMatchup(leagueId, userId, week) {
   return useQuery({
     queryKey: ['sleeper-matchup', leagueId, week],
     enabled: !!(leagueId && userId && week),
-    refetchInterval: LIVE_MS,
+    staleTime: LIVE_MS,
     queryFn: async () => {
       const [league, rosters, users, matchups] = await Promise.all([
         sleeper(`/league/${leagueId}`), sleeper(`/league/${leagueId}/rosters`),
@@ -50,24 +54,68 @@ export function useSleeperMatchup(leagueId, userId, week) {
   })
 }
 
-export function useSleeperLive(season, week) {
-  return useQuery({
-    queryKey: ['sleeper-live', season, week],
+export function pace(games, status, now = Date.now()) {
+  let live = false
+  let next = Infinity
+  const today = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  for (const g of games) {
+    const state = status?.get(`${g.date}|${g.team}`) ?? g.status
+    if (state === 'complete') continue
+    const tip = g.time ? Date.parse(g.time) : null
+    if (state !== 'pre_game' || (tip != null && tip <= now)) live = true
+    else if (tip != null) next = Math.min(next, tip - now)
+    else if (g.date === today) next = Math.min(next, UNTIMED_MS)
+  }
+  if (live) return { live, wait: LIVE_MS }
+  return { live, wait: next === Infinity ? false : Math.min(Math.max(next, MINUTE), MAX_WAIT_MS) }
+}
+
+export function useSleeperLive(season, week, games) {
+  const schedule = useQuery({
+    queryKey: ['sleeper-schedule', season, week],
     enabled: !!(season && week),
-    refetchInterval: LIVE_MS,
+    refetchInterval: (q) => pace(games, q.state.data).wait,
     queryFn: async () => {
-      const [schedule, stats] = await Promise.all([
-        sleeper(`/schedule/nba/regular/${season}`, API),
-        sleeper(`/stats/nba/${season}/${week}?season_type=regular`, API),
-      ])
       const status = new Map()
-      for (const g of schedule || []) {
+      for (const g of (await sleeper(`/schedule/nba/regular/${season}`, API)) || []) {
         if (g.week !== week) continue
         status.set(`${g.date}|${g.home?.team}`, g.status)
         status.set(`${g.date}|${g.away?.team}`, g.status)
       }
-      const box = new Map((stats || []).filter((r) => r.stats?.min > 0).map((r) => [`${r.player_id}|${r.date}`, r.stats]))
-      return { status, box }
+      return status
     },
   })
+  const status = schedule.data
+  const finished = status ? games.filter((g) => status.get(`${g.date}|${g.team}`) === 'complete').length : 0
+  const stats = useQuery({
+    queryKey: ['sleeper-stats', season, week, finished],
+    enabled: !!status,
+    staleTime: Infinity,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const rows = (await sleeper(`/stats/nba/${season}/${week}?season_type=regular`, API)) || []
+      return new Map(rows.filter((r) => r.stats?.min > 0).map((r) => [`${r.player_id}|${r.date}`, r.stats]))
+    },
+  })
+  return {
+    data: status && stats.data ? { status, box: stats.data } : undefined,
+    isLoading: schedule.isLoading || stats.isLoading,
+    live: pace(games, status).live,
+    finished,
+  }
+}
+
+export function useFollowLive(query, { live, finished }) {
+  const { refetch } = query
+  const seen = useRef(finished)
+  useEffect(() => {
+    if (finished === seen.current) return
+    seen.current = finished
+    refetch()
+  }, [finished, refetch])
+  useEffect(() => {
+    if (!live) return
+    const id = setInterval(() => { if (!document.hidden) refetch() }, LIVE_MS)
+    return () => clearInterval(id)
+  }, [live, refetch])
 }

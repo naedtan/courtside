@@ -1,12 +1,15 @@
 import { usePlayers, useSlates } from './api'
 import { buildTeam, winChance } from './matchup'
-import { useSleeperLive, useSleeperMatchup } from './sleeper'
+import { useFollowLive, useSleeperLive, useSleeperMatchup } from './sleeper'
 
 export function useMatchup({ meta, week, league, base, weights, lockIn: lockInChoice = null }) {
   const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week)
-  const live = useSleeperLive(meta.season, week?.week)
   const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
   const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
+  const teams = new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))
+  const games = [...teams].flatMap((team) => (week?.teams[team] || []).map((g) => ({ ...g, team })))
+  const live = useSleeperLive(meta.season, week?.week, games)
+  useFollowLive(sleeper, live)
   const projected = new Set(meta.days.filter((d) => d.projected).map((d) => d.date))
   const slateQueries = useSlates((week?.dates || []).filter((d) => projected.has(d)), meta.generated_at)
   const slates = Object.fromEntries(slateQueries.filter((q) => q.data).map((q) => [q.data.date, q.data]))

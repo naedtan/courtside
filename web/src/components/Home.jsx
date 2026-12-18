@@ -14,7 +14,9 @@ export default function Home({ meta, weeks, league, base, weights, score, onPick
   const day = meta.days.find((d) => d.projected && d.date >= meta.today)
   const week = weeks?.find((w) => day && w.dates.includes(day.date)) || weeks?.[0]
   const slate = useSlate(day?.date, meta.generated_at)
-  const live = useSleeperLive(meta.season, week?.week)
+  const dayGames = useMemo(() => Object.entries(week?.teams || {})
+    .flatMap(([team, list]) => list.filter((g) => g.date === day?.date).map((g) => ({ ...g, team }))), [week, day])
+  const live = useSleeperLive(meta.season, week?.week, dayGames)
   const m = useMatchup({ meta, week, league, base, weights })
   const rows = useMemo(() => (slate.data?.rows || []).filter((r) => !r.out).map(score).sort((a, b) => b.fpts - a.fpts), [slate.data, score])
 
