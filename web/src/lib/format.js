@@ -6,6 +6,8 @@ export const dayName = (iso, today) => {
   return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${d.getDate()}`
 }
 
+export const usToday = (now = Date.now()) => new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+
 export const shortDate = (iso) =>
   new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 

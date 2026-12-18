@@ -142,6 +142,25 @@ describe('buildTeam', () => {
     const t = buildTeam({ ...team, score: 45 }, { ...ctx, lockIn: false })
     expect(t.total.value).toBeCloseTo(45 + 60 + gamePoints(history.season_avg, base))
   })
+
+  it('marks the games the daily lineup counts and totals each day', () => {
+    const t = buildTeam(team, { ...ctx, lockIn: false })
+    const [starter] = t.groups[0].rows
+    const [bench] = t.groups[1].rows
+    expect(starter.cells[0].counts).toBe(true)
+    expect(starter.cells[2].counts).toBeUndefined()
+    expect(bench.cells[2].counts).toBe(true)
+    expect(t.total.days[0]).toBe(gamePoints(history.games[0], base))
+    expect(t.total.days[2]).toBe(60)
+    expect(t.total.days[1]).toBe(0)
+  })
+
+  it('marks the games still in play for the picked Lock-In player', () => {
+    const t = buildTeam(team, { ...ctx, lockIn: true })
+    expect(t.groups[1].rows[0].cells[2].counts).toBe(true)
+    expect(t.groups[0].rows[0].cells[2].counts).toBeUndefined()
+    expect(t.total.days).toBeUndefined()
+  })
 })
 
 describe('winChance', () => {
