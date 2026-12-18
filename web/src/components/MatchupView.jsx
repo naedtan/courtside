@@ -3,7 +3,7 @@ import PosTag from './PosTag'
 import Headshot from './Headshot'
 import { Notice } from './States'
 import { useMatchup } from '../lib/useMatchup'
-import { INJURY, one, tipTime } from '../lib/format'
+import { INJURY, one, tipTime, usToday } from '../lib/format'
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
@@ -55,8 +55,8 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
       <p className="mt-6 max-w-[68ch] text-sm text-muted">
         {lockIn
           ? 'A locked player is worth their locked game. Anyone else is worth what you can expect from their games left, or from their latest game if it can still be locked. Projected totals fill the open slots with the best players on the roster, bench included.'
-          : 'Each player is worth their finished games plus the projections for games left. Projected totals add the points Sleeper has counted to the best lineup each day from the whole roster, bench included.'}{' '}
-        Injured reserve doesn't count. Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Scores and locks update from Sleeper every two minutes while one of these players is in a game, and after each game ends.
+          : 'Each player is worth their finished games plus the projections for games left. Projected totals add the points Sleeper has counted to the best lineup each day from the whole roster, bench included. Points by day adds up the games that count each day.'}{' '}
+        Faded games are ones that won't count toward the total. Injured reserve doesn't count. Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Scores and locks update from Sleeper every two minutes while one of these players is in a game, and after each game ends.
       </p>
     </section>
   )
@@ -93,12 +93,17 @@ const GROUPS = {
   ir: { row: 'text-muted', slot: 'text-muted' },
 }
 
-function DayHeads({ week }) {
-  return week.dates.map((d, i) => (
-    <th key={d} className="py-1 text-center font-normal" title={d}>
-      <span className="font-semibold text-ink">{DAY[i]}</span>
-    </th>
-  ))
+function DayHeads({ week, today }) {
+  return week.dates.map((d, i) => {
+    const isToday = d === today
+    return (
+      <th key={d} className={`relative py-1.5 text-center font-normal ${dayShade(d, today)}`} title={d}>
+        {isToday && <span className="absolute inset-x-0 top-0 h-[3px] bg-leather" />}
+        <span className={`block font-semibold leading-tight ${isToday ? 'text-leather' : d < today ? 'text-muted' : 'text-ink'}`}>{isToday ? 'Today' : DAY[i]}</span>
+        <span className={`block leading-tight ${isToday ? 'text-leather' : 'text-muted'}`}>{Number(d.slice(8))}</span>
+      </th>
+    )
+  })
 }
 
 function PlayerCell({ r, align = 'left', pad = '' }) {
@@ -138,14 +143,13 @@ function SlotCell({ r, group, lockIn }) {
   )
 }
 
-function DayCells({ r }) {
-  if (r.empty) return Array.from({ length: 7 }, (_, i) => <td key={i} />)
-  const quiet = r.slot === 'BN' || r.slot === 'IR'
-  return r.cells.map((c, i) => <Cell key={i} c={c} quiet={quiet} />)
+function DayCells({ r, week, today }) {
+  if (r.empty) return week.dates.map((d) => <td key={d} className={dayShade(d, today)} />)
+  return r.cells.map((c, i) => <Cell key={week.dates[i]} c={c} shade={dayShade(week.dates[i], today)} />)
 }
 
 function TeamPanel({ team, week, lockIn, side }) {
-  const pts = (x) => one(Math.round(x * 10) / 10)
+  const today = usToday()
   return (
     <section aria-label={team.name} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-paper">
       <header className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 px-4 py-3 ${side === 'me' ? 'border-lane' : 'border-ink'}`}>
@@ -165,7 +169,7 @@ function TeamPanel({ team, week, lockIn, side }) {
             <tr className="border-b border-rule text-[11px] text-muted">
               <th className="py-1.5 pl-4 text-left font-normal" title="Expected points sit under each slot">Slot</th>
               <th className="text-left font-normal">Player</th>
-              <DayHeads week={week} />
+              <DayHeads week={week} today={today} />
             </tr>
           </thead>
           {team.groups.map((g) => (
@@ -174,35 +178,79 @@ function TeamPanel({ team, week, lockIn, side }) {
                 <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
                   <SlotCell r={r} group={g.key} lockIn={lockIn} />
                   <PlayerCell r={r} />
-                  <DayCells r={r} />
+                  <DayCells r={r} week={week} today={today} />
                 </tr>
               ))}
             </tbody>
           ))}
+          {team.total.days && <DayTotals days={team.total.days} week={week} today={today} />}
         </table>
       </div>
     </section>
   )
 }
 
-function Cell({ c, quiet = false }) {
-  if (!c) return <td className="text-center text-rule">–</td>
-  const ring = c.locked ? (quiet ? 'bg-lane-soft text-lane' : 'bg-lane text-paper') : ''
+const pts = (x) => one(Math.round(x * 10) / 10)
+
+const dayShade = (date, today) => (date < today ? 'bg-chalk' : date === today ? 'bg-leather-soft/40' : '')
+
+function cellState(c) {
+  if (c.locked) return 'locked'
+  if (c.dnp || c.out) return 'miss'
+  if (c.live) return 'live'
+  if (c.actual != null) return c.counts ? 'scored' : 'unused'
+  return c.counts ? 'ahead' : 'spare'
+}
+
+const TONE = {
+  locked: 'rounded-md bg-lane text-paper',
+  scored: 'text-ink',
+  unused: 'text-muted/45',
+  miss: 'text-leather',
+  live: 'text-leather',
+  ahead: 'text-lane',
+  spare: 'text-lane/35',
+}
+
+function cellValue(c) {
+  if (c.actual != null) return pts(c.actual)
+  if (c.dnp) return 'DNP'
+  if (c.out) return 'OUT'
+  if (c.live) return pts(c.now)
+  return pts(c.proj)
+}
+
+function Cell({ c, shade }) {
+  if (!c) return <td className={`text-center text-rule ${shade}`}>–</td>
+  const state = cellState(c)
+  const upcoming = state === 'ahead' || state === 'spare'
   return (
-    <td className="px-0.5 py-1 text-center">
-      <span className={`block rounded px-1 py-0.5 ${ring}`}>
-        <span className="block text-[11px] font-semibold">{c.opp}</span>
-        {c.time && <span className="block text-[11px] leading-tight text-muted" title={tipTitle(c.time)}>{tipTime(c.time)}</span>}
-        {c.actual != null ? <span className="block font-semibold">{one(c.actual)}</span>
-          : c.dnp ? <span className="block text-[11px] text-leather">DNP</span>
-            : c.out ? <span className="block text-[11px] font-semibold text-leather">OUT</span>
-              : (
-                <>
-                  <span className={`block text-muted ${c.rough ? 'italic' : ''}`}>{one(Math.round(c.proj * 10) / 10)}</span>
-                  {c.sleeper != null && <span className="block text-[11px] font-semibold leading-none text-sleeper" title="Sleeper's projection">{one(c.sleeper)}</span>}
-                </>
-              )}
+    <td className={`px-1.5 py-1.5 text-center ${shade}`}>
+      <span className={`mx-auto block max-w-[72px] py-1 font-display ${TONE[state]} ${c.rough ? 'italic' : ''}`}>
+        <span className="block text-xs font-semibold leading-tight opacity-80">{c.opp}</span>
+        <span className="block text-lg font-bold leading-tight tabular">{cellValue(c)}</span>
+        {state === 'live' && <span className="block font-sans text-[11px] font-semibold leading-none">Live</span>}
+        {upcoming && c.time && <span className="block font-sans text-[11px] leading-tight text-muted" title={tipTitle(c.time)}>{tipTime(c.time)}</span>}
+        {upcoming && c.sleeper != null && <span className={`block text-[11px] font-semibold leading-none text-sleeper ${state === 'spare' ? 'opacity-40' : ''}`} title="Sleeper's projection">{one(c.sleeper)}</span>}
       </span>
     </td>
+  )
+}
+
+function DayTotals({ days, week, today }) {
+  return (
+    <tfoot>
+      <tr className="border-t-2 border-ink">
+        <td colSpan={2} className="py-2 pl-4 text-xs text-muted">Points by day</td>
+        {days.map((v, i) => {
+          const d = week.dates[i]
+          return (
+            <td key={d} className={`py-2 text-center font-display text-lg font-bold tabular ${dayShade(d, today)} ${d < today ? 'text-ink' : 'text-lane'}`}>
+              {v ? pts(v) : '–'}
+            </td>
+          )
+        })}
+      </tr>
+    </tfoot>
   )
 }
