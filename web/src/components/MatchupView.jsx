@@ -18,7 +18,8 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
   const week = weeks?.[weekIdx]
   const [modeOverride, setMode] = useState(null)
   const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week)
-  const players = usePlayers(meta.generated_at)
+  const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
+  const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
   const projected = new Set(meta.days.filter((d) => d.projected).map((d) => d.date))
   const slateQueries = useSlates((week?.dates || []).filter((d) => projected.has(d)), meta.generated_at)
   const slates = Object.fromEntries(slateQueries.filter((q) => q.data).map((q) => [q.data.date, q.data]))
@@ -34,6 +35,7 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
   }
   if (!weeks?.length) return <Notice title="No schedule yet">The next projection run will add this week&apos;s games.</Notice>
   if (sleeper.isError) return <Notice title="Your matchup didn't load">{sleeper.error.message}</Notice>
+  if (players.error) return <Notice title="Your players didn't load">{players.error.message}</Notice>
   if (!sleeper.data || !players.data || !slatesReady) return <p className="py-10 text-muted">Loading your matchup…</p>
 
   const lockIn = modeOverride ?? sleeper.data.lockIn

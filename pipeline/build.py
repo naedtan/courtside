@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import time
 from datetime import datetime, timedelta
@@ -183,6 +184,13 @@ def write(name: str, payload) -> None:
     (OUT / name).write_text(json.dumps(payload, separators=(",", ":")))
 
 
+def write_players(history: dict) -> None:
+    shutil.rmtree(OUT / "players", ignore_errors=True)
+    (OUT / "players").mkdir(parents=True)
+    for pid, player in history.items():
+        write(f"players/{pid}.json", player)
+
+
 def main() -> None:
     started = time.time()
     today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
@@ -214,7 +222,7 @@ def main() -> None:
     for pid, status in player_status(sched, today).items():
         if pid in history:
             history[pid].update(status)
-    write("players.json", history)
+    write_players(history)
     write("weeks.json", weeks(sched, today))
     write("meta.json", {
         "generated_at": time.time(),

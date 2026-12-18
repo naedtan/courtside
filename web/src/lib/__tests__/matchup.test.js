@@ -37,6 +37,12 @@ describe('rescore', () => {
     expect(r.fpts).toBe(30 + 0.5 * 20 + 0.2 * 8 + 0.5 * 4)
     expect(r.sleeper_fpts).toBe(28 + 0.5 * 18 + 0.2 * 7 + 0.5 * 4)
   })
+  it('moves both projections by the bonus weight change times the bonus chance', () => {
+    const row = { ...slateRow, stats: { ...slateRow.stats, dd: 0.4, td: 0.05, bonus_pt_40p: 0.1 }, sleeper_stats: { ...slateRow.sleeper_stats, dd: 0.3 } }
+    const r = rescore(row, base, { ...base, dd: 3, td: 5, bonus_pt_40p: 0 })
+    expect(r.fpts).toBe(Math.round((30 + 2 * 0.4 + 3 * 0.05 - 2 * 0.1) * 10) / 10)
+    expect(r.sleeper_fpts).toBe(Math.round((28 + 2 * 0.3) * 10) / 10)
+  })
   it('hides Sleeper number when its stat line is missing and scoring differs', () => {
     expect(rescore({ ...slateRow, sleeper_stats: null }, base, league).sleeper_fpts).toBeNull()
     expect(rescore({ ...slateRow, sleeper_stats: null }, base, base).sleeper_fpts).toBe(28)

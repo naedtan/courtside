@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ago, dayName } from '../lib/format'
 
 export default function Header({ meta, days, hasWeek, date, onDate, tab, onTab, onOpenScoring, scoringName, refresh, onRefresh }) {
@@ -50,6 +51,7 @@ export default function Header({ meta, days, hasWeek, date, onDate, tab, onTab, 
 }
 
 function RefreshControl({ generatedAt, refresh, onRefresh }) {
+  if (refresh.phase === 'key') return <KeyForm error={refresh.text} onSubmit={onRefresh.submitKey} onCancel={onRefresh.cancel} />
   if (refresh.phase === 'running') {
     return <span role="status" className="text-muted">Refreshing projections, about 3 to 5 minutes…</span>
   }
@@ -61,9 +63,22 @@ function RefreshControl({ generatedAt, refresh, onRefresh }) {
           : refresh.phase === 'done' ? 'Projections refreshed.' : `Updated ${ago(generatedAt)}`}
         {refresh.url && <a href={refresh.url} className="ml-1 underline">Open</a>}
       </span>
-      <button onClick={onRefresh} className="rounded border border-rule bg-paper px-2.5 py-1 font-semibold hover:border-lane">
+      <button onClick={onRefresh.start} className="rounded border border-rule bg-paper px-2.5 py-1 font-semibold hover:border-lane">
         Refresh
       </button>
     </span>
+  )
+}
+
+function KeyForm({ error, onSubmit, onCancel }) {
+  const [key, setKey] = useState('')
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (key.trim()) onSubmit(key.trim()) }} className="flex items-center gap-2">
+      {error && <span role="status" className="hidden text-leather md:inline">{error}</span>}
+      <input type="password" autoFocus value={key} onChange={(e) => setKey(e.target.value)} placeholder="Refresh key" aria-label="Refresh key"
+        className="w-32 rounded border border-rule bg-paper px-2 py-1 focus:border-lane focus:outline-none" />
+      <button type="submit" className="rounded border border-rule bg-paper px-2.5 py-1 font-semibold hover:border-lane">Refresh</button>
+      <button type="button" onClick={onCancel} className="text-muted hover:text-ink">Cancel</button>
+    </form>
   )
 }
