@@ -37,11 +37,11 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
 
         {p && (
           <section className="mt-8">
-            <p className="font-display text-6xl font-extrabold leading-none text-leather">{one(p.fpts)}</p>
-            <p className="mt-1 text-muted">
-              projected fantasy points in {one(p.minutes)} minutes. Likely range {one(p.floor)} to {one(p.ceiling)}
-              {p.sleeper_fpts != null && <>; Sleeper projects {one(p.sleeper_fpts)}</>}.
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="font-display text-6xl font-extrabold leading-none text-leather">{one(p.fpts)}</p>
+              <RangeSpread fpts={p.fpts} floor={p.floor} ceiling={p.ceiling} />
+            </div>
+            <p className="mt-1 text-muted">projected fantasy points in {one(p.minutes)} minutes</p>
           </section>
         )}
 
@@ -84,6 +84,21 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
         )}
       </div>
     </aside>
+  )
+}
+
+function RangeSpread({ fpts, floor, ceiling }) {
+  const up = Math.round((ceiling - fpts) * 10) / 10
+  const down = Math.round((fpts - floor) * 10) / 10
+  const label = `Likely range ${one(floor)} to ${one(ceiling)}`
+  if (up === down) {
+    return <span title={label} aria-label={label} className="text-lg font-semibold text-muted tabular">±{one(up)}</span>
+  }
+  return (
+    <span title={label} aria-label={label} className="flex flex-col text-sm font-semibold leading-tight text-muted tabular">
+      <span>+{one(up)}</span>
+      <span>−{one(down)}</span>
+    </span>
   )
 }
 
