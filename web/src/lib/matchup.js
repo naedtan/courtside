@@ -1,4 +1,5 @@
 import { gamePoints, rescore } from './league'
+import { positionsOf } from './format'
 
 const pdf = (z) => Math.exp(-z * z / 2) / Math.sqrt(2 * Math.PI)
 // Abramowitz and Stegun 7.1.26 approximation of the error function.
@@ -14,9 +15,11 @@ export const expMax = (mu, sd, c) => {
 }
 export const gameSd = (fp) => 0.13 * fp + 4.3
 
-export function playerWeek({ pid, week, history, slates, base, weights, counted, lockIn }) {
+const NO_LIVE = { status: new Map(), box: new Map() }
+
+export function playerWeek({ pid, week, history, slates, base, weights, counted, lockIn, starter = true, live = NO_LIVE }) {
   const team = history?.team
-  const games = team ? week.teams[team] || [] : []
+  const games = (team ? week.teams[team] || [] : []).map((g) => ({ ...g, status: live.status.get(`${g.date}|${team}`) ?? g.status }))
   const played = new Map((history?.games || []).map((g) => [g.date, g]))
   const cells = week.dates.map((date) => {
     const g = games.find((x) => x.date === date)
@@ -27,7 +30,7 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
   function dayCell(g, date) {
     const opp = `${g.home ? '' : '@'}${g.opp}`
     if (g.status === 'complete') {
-      const box = played.get(date)
+      const box = live.box.get(`${pid}|${date}`) ?? played.get(date)
       return box ? { date, opp, actual: gamePoints(box, weights) } : { date, opp, dnp: true }
     }
     const slate = slates[date]
@@ -35,10 +38,11 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
       const row = slate.rows.find((r) => r.player_id === pid)
       if (!row || row.out) return { date, opp, out: true, proj: 0, sd: 0 }
       const r = rescore(row, base, weights)
-      return { date, opp, proj: r.fpts, sleeper: r.sleeper_fpts, sd: gameSd(r.fpts), injury: row.injury_status, live: g.status !== 'pre_game' }
+      const now = live.box.get(`${pid}|${date}`)
+      return { date, opp, proj: r.fpts, sleeper: r.sleeper_fpts, sd: gameSd(r.fpts), injury: row.injury_status, live: g.status !== 'pre_game', now: now ? gamePoints(now, weights) : 0 }
     }
     const avg = history?.season_avg?.fpts != null ? gamePoints(history.season_avg, weights) : 0
-    return { date, opp, proj: avg, sd: gameSd(avg), rough: true, live: g.status !== 'pre_game' }
+    return { date, opp, proj: avg, sd: gameSd(avg), rough: true, live: g.status !== 'pre_game', now: 0 }
   }
 
   const done = cells.filter((c) => c && (c.actual != null || c.dnp))
@@ -50,9 +54,9 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
     return { cells, value, variance, sofar: done.reduce((s, c) => s + (c.actual || 0), 0) }
   }
 
-  const latest = done.length ? (done.at(-1).actual ?? 0) : null
+  const latest = starter && done.length ? (done.at(-1).actual ?? 0) : null
   const laterStarted = (i) => i < done.length - 1 || (ahead[0]?.live ?? false)
-  const lockedIdx = counted != null && counted > 0
+  const lockedIdx = starter && counted != null && counted > 0
     ? done.findIndex((c, i) => c.actual != null && laterStarted(i) && Math.abs(c.actual - counted) < 0.05)
     : -1
   if (lockedIdx >= 0) {
@@ -65,15 +69,14 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
     cont = cont == null ? c.proj : expMax(c.proj, c.sd, cont)
   }
   if (cont == null) {
-    if (done.length) done.at(-1).locked = true
-    return { cells, value: latest ?? 0, variance: 0, sofar: latest ?? 0 }
+    const final = latest != null
+    if (final) done.at(-1).locked = true
+    return { cells, value: latest ?? 0, variance: 0, sofar: latest ?? 0, locked: final }
   }
   const first = ahead[0]
   const variance = first.sd * first.sd
   if (latest != null && !first.live) {
-    const lock = latest >= cont
-    if (lock) done.at(-1).suggest = true
-    return { cells, value: Math.max(latest, cont), variance: lock ? 0 : variance, sofar: latest, advice: lock ? 'Lock' : 'Pass' }
+    return { cells, value: Math.max(latest, cont), variance: latest >= cont ? 0 : variance, sofar: latest }
   }
   return { cells, value: cont, variance, sofar: null }
 }
@@ -83,25 +86,67 @@ export const winChance = (a, b) => {
   return sd > 0 ? cdf((a.value - b.value) / sd) : a.value > b.value ? 1 : a.value < b.value ? 0 : 0.5
 }
 
-export function buildTeam(t, { week, slates, base, weights, lockIn, histories }) {
+const SLOT_POSITIONS = { G: ['PG', 'SG'], F: ['SF', 'PF'] }
+const fitsSlot = (slot, positions) =>
+  slot === 'UTIL' || (SLOT_POSITIONS[slot] || [slot]).some((p) => positions.includes(p))
+
+export function bestLineup(slots, players) {
+  const full = 1 << slots.length
+  let best = new Array(full).fill(-Infinity)
+  best[0] = 0
+  const steps = []
+  players.forEach((p) => {
+    const next = p.required ? new Array(full).fill(-Infinity) : best.slice()
+    const from = new Array(full).fill(-1)
+    for (let mask = 0; mask < full; mask++) {
+      if (best[mask] === -Infinity) continue
+      slots.forEach((slot, j) => {
+        const bit = 1 << j
+        if (mask & bit || !fitsSlot(slot, p.positions)) return
+        const v = best[mask] + p.value
+        if (v > next[mask | bit]) {
+          next[mask | bit] = v
+          from[mask | bit] = mask
+        }
+      })
+    }
+    steps.push(from)
+    best = next
+  })
+  const top = Math.max(...best)
+  if (top === -Infinity) return bestLineup(slots, players.map((p) => ({ ...p, required: false })))
+  let mask = best.indexOf(top)
+  const picked = new Set()
+  for (let i = players.length - 1; i >= 0; i--) {
+    const prev = steps[i][mask]
+    if (prev >= 0) {
+      picked.add(i)
+      mask = prev
+    }
+  }
+  return picked
+}
+
+export function buildTeam(t, { week, slates, base, weights, lockIn, histories, live }) {
   const slateInjury = new Map(Object.values(slates).flatMap((s) => s.rows).filter((r) => r.injury_status).map((r) => [r.player_id, r.injury_status]))
   const row = (pid, slot) => {
     const h = histories[pid]
-    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn })
+    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn, starter: slot !== 'BN' && slot !== 'IR', live })
     const injury = h?.injury
       || slateInjury.get(pid)
       || (w.cells.some((c) => c?.out) ? 'Out' : null)
-    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, pos: h?.pos, positions: h?.positions, injury, injuryNote: h?.injury_note, ...w }
+    return { pid, slot, name: h?.name || `Player ${pid}`, team: h?.team, pos: h?.pos, positions: h ? positionsOf(h) : [], injury, injuryNote: h?.injury_note, ...w }
   }
   const starters = t.slots.map((slot, i) => {
     const pid = t.starters[i]
     return pid && pid !== '0' ? row(pid, slot) : { slot, empty: true }
   })
   const pad = (rows, n, slot) => [...rows, ...Array.from({ length: Math.max(0, n - rows.length) }, () => ({ slot, empty: true }))]
-  const bench = pad(t.players.filter((p) => !t.starters.includes(p) && !t.reserve.includes(p)).map((p) => row(p, 'BN')), t.benchSlots, 'BN')
+  const benchRows = t.players.filter((p) => !t.starters.includes(p) && !t.reserve.includes(p)).map((p) => row(p, 'BN'))
+  const bench = pad(benchRows, t.benchSlots, 'BN')
   const ir = pad(t.reserve.map((p) => row(p, 'IR')), t.irSlots, 'IR')
-  const live = starters.filter((r) => !r.empty)
-  const total = live.reduce((a, r) => ({ value: a.value + r.value, variance: a.variance + r.variance }), { value: 0, variance: 0 })
+  const playing = starters.filter((r) => !r.empty)
+  const total = lockIn ? lockInTotal(t.slots, [...playing, ...benchRows]) : dailyTotal(t, starters, [...playing, ...benchRows], week)
   return {
     name: t.name,
     groups: [
@@ -110,6 +155,39 @@ export function buildTeam(t, { week, slates, base, weights, lockIn, histories })
       { key: 'ir', label: 'Injured reserve', rows: ir },
     ].filter((g) => g.rows.length),
     total,
-    sofar: live.reduce((sum, r) => sum + (r.sofar || 0), 0),
+    sofar: lockIn ? playing.reduce((sum, r) => sum + (r.locked ? r.value : 0), 0) : t.score,
   }
+}
+
+function lockInTotal(slots, rows) {
+  const players = rows.map((r) => ({ value: r.value, positions: r.positions, required: r.locked }))
+  const picked = bestLineup(slots, players)
+  return rows.reduce((a, r, i) => picked.has(i) ? { value: a.value + r.value, variance: a.variance + r.variance } : a, { value: 0, variance: 0 })
+}
+
+function dailyTotal(t, starters, rows, week) {
+  let value = t.score
+  let variance = 0
+  const started = (c) => c && (c.actual != null || c.dnp || c.live)
+  week.dates.forEach((_, d) => {
+    const open = starters.filter((r) => r.empty || !started(r.cells[d])).map((r) => r.slot)
+    for (const r of starters) {
+      const c = r.cells?.[d]
+      if (c?.live && c.proj != null) {
+        value += Math.max(0, c.proj - c.now)
+        variance += c.sd * c.sd
+      }
+    }
+    const ready = rows.filter((r) => {
+      const c = r.cells[d]
+      return c && c.proj != null && !c.live && !c.out
+    })
+    const picked = bestLineup(open, ready.map((r) => ({ value: r.cells[d].proj, positions: r.positions })))
+    ready.forEach((r, i) => {
+      if (!picked.has(i)) return
+      value += r.cells[d].proj
+      variance += r.cells[d].sd ** 2
+    })
+  })
+  return { value, variance }
 }

@@ -4,7 +4,7 @@ import Headshot from './Headshot'
 import { Notice } from './States'
 import { usePlayers, useSlates } from '../lib/api'
 import { buildTeam, winChance } from '../lib/matchup'
-import { useSleeperMatchup } from '../lib/sleeper'
+import { useFollowLive, useSleeperLive, useSleeperMatchup } from '../lib/sleeper'
 import { INJURY, one } from '../lib/format'
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -20,6 +20,10 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
   const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week)
   const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
   const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
+  const teams = new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))
+  const games = [...teams].flatMap((team) => (week?.teams[team] || []).map((g) => ({ ...g, team })))
+  const live = useSleeperLive(meta.season, week?.week, games)
+  useFollowLive(sleeper, live)
   const projected = new Set(meta.days.filter((d) => d.projected).map((d) => d.date))
   const slateQueries = useSlates((week?.dates || []).filter((d) => projected.has(d)), meta.generated_at)
   const slates = Object.fromEntries(slateQueries.filter((q) => q.data).map((q) => [q.data.date, q.data]))
@@ -36,10 +40,10 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
   if (!weeks?.length) return <Notice title="No schedule yet">The next projection run will add this week&apos;s games.</Notice>
   if (sleeper.isError) return <Notice title="Your matchup didn't load">{sleeper.error.message}</Notice>
   if (players.error) return <Notice title="Your players didn't load">{players.error.message}</Notice>
-  if (!sleeper.data || !players.data || !slatesReady) return <p className="py-10 text-muted">Loading your matchup…</p>
+  if (!sleeper.data || !players.data || !slatesReady || live.isLoading) return <p className="py-10 text-muted">Loading your matchup…</p>
 
   const lockIn = modeOverride ?? sleeper.data.lockIn
-  const ctx = { week, slates, base, weights, lockIn, histories: players.data }
+  const ctx = { week, slates, base, weights, lockIn, histories: players.data, live: live.data }
   const me = buildTeam(sleeper.data.me, ctx)
   const opp = sleeper.data.opp && buildTeam(sleeper.data.opp, ctx)
   const chance = opp ? winChance(me.total, opp.total) : null
@@ -69,9 +73,9 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
       </div>
       <p className="mt-6 max-w-[68ch] text-sm text-muted">
         {lockIn
-          ? 'Each player is worth what you can expect if you lock a finished game only when it beats what is still to come. Lock or pass shows that call for the latest game.'
-          : 'Each player is worth their finished games plus the projections for games left.'}{' '}
-        Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Totals count your current starters only; the bench and injured reserve don't add to them.
+          ? 'A locked player is worth their locked game. Anyone else is worth what you can expect from their games left, or from their latest game if it can still be locked. Projected totals fill the open slots with the best players on the roster, bench included.'
+          : 'Each player is worth their finished games plus the projections for games left. Projected totals add the points Sleeper has counted to the best lineup each day from the whole roster, bench included.'}{' '}
+        Injured reserve doesn't count. Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Scores and locks update from Sleeper every two minutes while one of these players is in a game, and after each game ends.
       </p>
     </section>
   )
@@ -148,9 +152,6 @@ function SlotCell({ r, group, lockIn }) {
           {one(Math.round(r.value * 10) / 10)}
         </span>
       )}
-      {lockIn && r.advice && starter && (
-        <span className={`block text-[11px] ${r.advice === 'Lock' ? 'text-lane' : 'text-muted'}`}>{r.advice}</span>
-      )}
       {lockIn && r.locked && <span className="block text-[11px] text-lane">Locked</span>}
     </td>
   )
@@ -163,15 +164,13 @@ function DayCells({ r }) {
 }
 
 function TeamPanel({ team, week, lockIn, side }) {
-  const starters = team.groups.find((g) => g.key === 'start')?.rows || []
-  const locked = starters.reduce((sum, r) => sum + (r.locked ? r.value : 0), 0)
   const pts = (x) => one(Math.round(x * 10) / 10)
   return (
     <section aria-label={team.name} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-paper">
       <header className={`flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b-2 px-4 py-3 ${side === 'me' ? 'border-lane' : 'border-ink'}`}>
         <h2 className="font-display text-2xl font-bold">{team.name}</h2>
         <p className="flex gap-5 text-sm text-muted">
-          <span>{lockIn ? 'Locked' : 'Scored'} <span className="font-display text-lg font-bold text-ink tabular">{pts(lockIn ? locked : team.sofar)}</span></span>
+          <span>{lockIn ? 'Locked' : 'Scored'} <span className="font-display text-lg font-bold text-ink tabular">{pts(team.sofar)}</span></span>
           <span>Projected <span className={`font-display text-lg font-bold tabular ${side === 'me' ? 'text-lane' : 'text-ink'}`}>{pts(team.total.value)}</span></span>
         </p>
       </header>
@@ -207,7 +206,7 @@ function TeamPanel({ team, week, lockIn, side }) {
 
 function Cell({ c, quiet = false }) {
   if (!c) return <td className="text-center text-rule">–</td>
-  const ring = c.locked ? (quiet ? 'bg-lane-soft text-lane' : 'bg-lane text-paper') : c.suggest ? 'ring-2 ring-inset ring-lane' : ''
+  const ring = c.locked ? (quiet ? 'bg-lane-soft text-lane' : 'bg-lane text-paper') : ''
   return (
     <td className="px-0.5 py-1 text-center">
       <span className={`block rounded px-1 py-0.5 ${ring}`}>
