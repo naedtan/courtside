@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { gamePoints, rescore } from '../league'
-import { playerWeek, winChance } from '../matchup'
+import { bestLineup, buildTeam, playerWeek, winChance } from '../matchup'
 
 const base = { pts: 0.5, reb: 1, ast: 1, stl: 2, blk: 2, to: -1, tpm: 0.5, dd: 1, td: 2, bonus_pt_40p: 2, bonus_pt_50p: 2 }
 const league = { ...base, pts: 1, reb: 1.2, ast: 1.5 }
@@ -61,10 +61,28 @@ describe('playerWeek', () => {
     expect(w.cells[4].rough).toBe(true)
   })
 
-  it('advises a lock when the finished game beats what is left', () => {
+  it('values a finished unlocked game at the better of keeping it and what is left', () => {
     const w = playerWeek({ ...args, lockIn: true, counted: 0 })
-    expect(w.advice).toBe('Lock')
-    expect(w.cells[0].suggest).toBe(true)
+    expect(w.value).toBeGreaterThanOrEqual(gamePoints(history.games[0], base))
+    expect(w.advice).toBeUndefined()
+    expect(w.cells[0].suggest).toBeUndefined()
+  })
+
+  it('gives a bench player only the games left in Lock-In', () => {
+    const w = playerWeek({ ...args, lockIn: true, counted: 0, starter: false })
+    expect(w.sofar).toBeNull()
+    expect(w.value).toBeLessThan(gamePoints(history.games[0], base))
+  })
+
+  it('reads finished games and statuses from live Sleeper data first', () => {
+    const live = {
+      status: new Map([['2026-12-16|MIA', 'complete']]),
+      box: new Map([['1|2026-12-16', { pts: 10, reb: 2 }]]),
+    }
+    const w = playerWeek({ ...args, lockIn: true, counted: gamePoints(history.games[0], base), live })
+    expect(w.cells[2].actual).toBe(gamePoints({ pts: 10, reb: 2 }, base))
+    expect(w.locked).toBe(true)
+    expect(w.cells[0].locked).toBe(true)
   })
 
   it('reads a lock from the points Sleeper is still counting', () => {
@@ -78,6 +96,51 @@ describe('playerWeek', () => {
   it('marks a player out when the slate leaves them off', () => {
     const w = playerWeek({ ...args, pid: '2', lockIn: false })
     expect(w.cells[2].out).toBe(true)
+  })
+})
+
+describe('bestLineup', () => {
+  it('fills slots with the best eligible players', () => {
+    const picked = bestLineup(['PG', 'C', 'UTIL'], [
+      { value: 30, positions: ['PG'] },
+      { value: 25, positions: ['SG'] },
+      { value: 20, positions: ['C'] },
+      { value: 40, positions: ['PG'] },
+    ])
+    expect([...picked].sort()).toEqual([0, 2, 3])
+  })
+  it('keeps required players even when someone scores more', () => {
+    const picked = bestLineup(['C'], [{ value: 10, positions: ['C'], required: true }, { value: 50, positions: ['C'] }])
+    expect([...picked]).toEqual([0])
+  })
+})
+
+describe('buildTeam', () => {
+  const lateWeek = { ...week, teams: { MIA: week.teams.MIA, BOS: [{ date: '2026-12-16', opp: 'NYK', home: true, status: 'pre_game' }] } }
+  const histories = {
+    1: { ...history, name: 'Starter', positions: ['PG'] },
+    2: { team: 'BOS', name: 'Bench', positions: ['PG'], season_avg: { fpts: 0 }, games: [] },
+  }
+  const strongBench = { '2026-12-16': { rows: [slateRow, { ...slateRow, player_id: '2', fpts: 60, stats: {}, sleeper_stats: {} }] } }
+  const team = { name: 'Me', slots: ['PG'], starters: ['1'], players: ['1', '2'], reserve: [], benchSlots: 1, irSlots: 0, points: {}, score: 0 }
+  const ctx = { week: lateWeek, slates: strongBench, base, weights: base, histories }
+
+  it('counts a better bench player in the Lock-In projection', () => {
+    const t = buildTeam(team, { ...ctx, lockIn: true })
+    expect(t.total.value).toBeCloseTo(60, 0)
+  })
+
+  it('keeps a locked starter in the Lock-In projection', () => {
+    const live = { status: new Map([['2026-12-16|MIA', 'in_progress']]), box: new Map() }
+    const counted = gamePoints(history.games[0], base)
+    const t = buildTeam({ ...team, points: { 1: counted } }, { ...ctx, lockIn: true, live })
+    expect(t.total.value).toBe(counted)
+    expect(t.sofar).toBe(counted)
+  })
+
+  it('adds Sleeper points to the best daily lineup from the whole roster', () => {
+    const t = buildTeam({ ...team, score: 45 }, { ...ctx, lockIn: false })
+    expect(t.total.value).toBeCloseTo(45 + 60 + gamePoints(history.season_avg, base))
   })
 })
 
