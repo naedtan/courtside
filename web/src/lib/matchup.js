@@ -56,10 +56,8 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
 
   const latest = starter && done.length ? (done.at(-1).actual ?? 0) : null
   const laterStarted = (i) => i < done.length - 1 || (ahead[0]?.live ?? false)
-  const lockedIdx = starter && counted != null && counted > 0
-    ? done.findIndex((c, i) => c.actual != null && laterStarted(i) && Math.abs(c.actual - counted) < 0.05)
-    : -1
-  if (lockedIdx >= 0) {
+  const lockedIdx = starter && counted > 0 ? nearestGame(done, counted) : -1
+  if (lockedIdx >= 0 && (laterStarted(lockedIdx) || !ahead.length)) {
     done[lockedIdx].locked = true
     return { cells, value: counted, variance: 0, sofar: counted, locked: true }
   }
@@ -79,6 +77,14 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
     return { cells, value: Math.max(latest, cont), variance: latest >= cont ? 0 : variance, sofar: latest }
   }
   return { cells, value: cont, variance, sofar: null }
+}
+
+function nearestGame(games, points) {
+  let best = -1
+  games.forEach((c, i) => {
+    if (c.actual != null && (best < 0 || Math.abs(c.actual - points) < Math.abs(games[best].actual - points))) best = i
+  })
+  return best
 }
 
 export const winChance = (a, b) => {

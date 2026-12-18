@@ -93,6 +93,19 @@ describe('playerWeek', () => {
     expect(w.value).toBe(actual)
   })
 
+  it('finds the locked game when Sleeper scores it a little differently', () => {
+    const live = {
+      status: new Map([['2026-12-16|MIA', 'complete'], ['2026-12-18|MIA', 'complete']]),
+      box: new Map([['1|2026-12-16', { pts: 50, reb: 20 }], ['1|2026-12-18', { pts: 10 }]]),
+    }
+    const counted = gamePoints(history.games[0], base) + 1.5
+    const w = playerWeek({ ...args, lockIn: true, counted, live })
+    expect(w.cells[0].locked).toBe(true)
+    expect(w.cells[2].locked).toBeUndefined()
+    expect(w.cells[4].locked).toBeUndefined()
+    expect(w.value).toBe(counted)
+  })
+
   it('marks a player out when the slate leaves them off', () => {
     const w = playerWeek({ ...args, pid: '2', lockIn: false })
     expect(w.cells[2].out).toBe(true)
