@@ -88,28 +88,18 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
 }
 
 function RangeBar({ fpts, floor, ceiling }) {
-  const filled = ceiling > floor ? Math.min(1, Math.max(0, (fpts - floor) / (ceiling - floor))) : 0.5
+  const at = ceiling > floor ? Math.min(1, Math.max(0, (fpts - floor) / (ceiling - floor))) : 0.5
   const label = `Likely range ${one(floor)} to ${one(ceiling)}`
   return (
     <div title={label} aria-label={label} className="flex h-16 items-stretch gap-1.5">
-      <div className="relative w-2 overflow-hidden rounded-full bg-chalk ring-1 ring-rule">
-        <div className="absolute inset-x-0 bottom-0 bg-leather/30" style={{ height: `${filled * 100}%` }} />
-        <div className="absolute inset-x-0 h-0.5 bg-leather" style={{ bottom: `${filled * 100}%` }} />
+      <div className="relative w-1.5 rounded-full bg-leather-soft">
+        <div className="absolute left-1/2 h-3 w-3 -translate-x-1/2 translate-y-1/2 rounded-full border-2 border-paper bg-leather" style={{ bottom: `${at * 100}%` }} />
       </div>
-      <div className="flex flex-col justify-between leading-none">
-        <RangeLabel name="Ceil" value={ceiling} />
-        <RangeLabel name="Floor" value={floor} />
+      <div className="flex flex-col justify-between font-display text-xs font-semibold leading-none tabular text-muted">
+        <span>{one(ceiling)}</span>
+        <span>{one(floor)}</span>
       </div>
     </div>
-  )
-}
-
-function RangeLabel({ name, value }) {
-  return (
-    <span>
-      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{name} </span>
-      <span className="font-display text-xs font-semibold tabular text-muted">{one(value)}</span>
-    </span>
   )
 }
 
