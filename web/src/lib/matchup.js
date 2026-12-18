@@ -162,6 +162,12 @@ export function buildTeam(t, { week, slates, base, weights, lockIn, histories, l
 function lockInTotal(slots, rows) {
   const players = rows.map((r) => ({ value: r.value, positions: r.positions, required: r.locked }))
   const picked = bestLineup(slots, players)
+  rows.forEach((r, i) => {
+    if (!picked.has(i)) return
+    const lockable = r.locked ? [] : [r.cells.findLast((c) => c?.actual != null), ...r.cells.filter((c) => c?.proj != null)]
+    for (const c of r.cells) if (c?.locked) c.counts = true
+    for (const c of lockable) if (c) c.counts = true
+  })
   return rows.reduce((a, r, i) => picked.has(i) ? { value: a.value + r.value, variance: a.variance + r.variance } : a, { value: 0, variance: 0 })
 }
 
@@ -169,12 +175,18 @@ function dailyTotal(t, starters, rows, week) {
   let value = t.score
   let variance = 0
   const started = (c) => c && (c.actual != null || c.dnp || c.live)
-  week.dates.forEach((_, d) => {
+  const days = week.dates.map((_, d) => {
+    let day = 0
     const open = starters.filter((r) => r.empty || !started(r.cells[d])).map((r) => r.slot)
     for (const r of starters) {
       const c = r.cells?.[d]
-      if (c?.live && c.proj != null) {
-        value += Math.max(0, c.proj - c.now)
+      if (!started(c)) continue
+      c.counts = true
+      day += c.actual ?? 0
+      if (c.live && c.proj != null) {
+        const left = Math.max(0, c.proj - c.now)
+        day += c.now + left
+        value += left
         variance += c.sd * c.sd
       }
     }
@@ -185,9 +197,13 @@ function dailyTotal(t, starters, rows, week) {
     const picked = bestLineup(open, ready.map((r) => ({ value: r.cells[d].proj, positions: r.positions })))
     ready.forEach((r, i) => {
       if (!picked.has(i)) return
-      value += r.cells[d].proj
-      variance += r.cells[d].sd ** 2
+      const c = r.cells[d]
+      c.counts = true
+      day += c.proj
+      value += c.proj
+      variance += c.sd ** 2
     })
+    return day
   })
-  return { value, variance }
+  return { value, variance, days }
 }

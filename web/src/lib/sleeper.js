@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { usToday } from './format'
 
 const API = 'https://api.sleeper.app'
 const MINUTE = 60_000
@@ -57,7 +58,7 @@ export function useSleeperMatchup(leagueId, userId, week) {
 export function pace(games, status, now = Date.now()) {
   let live = false
   let next = Infinity
-  const today = new Date(now).toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+  const today = usToday(now)
   for (const g of games) {
     const state = status?.get(`${g.date}|${g.team}`) ?? g.status
     if (state === 'complete') continue
