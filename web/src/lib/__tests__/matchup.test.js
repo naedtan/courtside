@@ -174,6 +174,14 @@ describe('buildTeam', () => {
     expect(t.groups[0].rows[0].cells[2].counts).toBeUndefined()
     expect(t.total.days).toBeUndefined()
   })
+
+  it('greys out a finished Lock-In game that is not locked', () => {
+    const t = buildTeam({ ...team, starters: ['1'], players: ['1'], benchSlots: 0 }, { ...ctx, lockIn: true })
+    const [starter] = t.groups[0].rows
+    expect(starter.locked).toBeFalsy()
+    expect(starter.cells[0].counts).toBeUndefined()
+    expect(starter.cells[2].counts).toBe(true)
+  })
 })
 
 describe('winChance', () => {

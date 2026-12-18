@@ -169,10 +169,8 @@ function lockInTotal(slots, rows) {
   const players = rows.map((r) => ({ value: r.value, positions: r.positions, required: r.locked }))
   const picked = bestLineup(slots, players)
   rows.forEach((r, i) => {
-    if (!picked.has(i)) return
-    const lockable = r.locked ? [] : [r.cells.findLast((c) => c?.actual != null), ...r.cells.filter((c) => c?.proj != null)]
-    for (const c of r.cells) if (c?.locked) c.counts = true
-    for (const c of lockable) if (c) c.counts = true
+    if (!picked.has(i) || r.locked) return
+    for (const c of r.cells) if (c?.proj != null) c.counts = true
   })
   return rows.reduce((a, r, i) => picked.has(i) ? { value: a.value + r.value, variance: a.variance + r.variance } : a, { value: 0, variance: 0 })
 }
