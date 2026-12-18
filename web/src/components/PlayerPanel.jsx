@@ -37,9 +37,9 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
 
         {p && (
           <section className="mt-8">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <p className="font-display text-6xl font-extrabold leading-none text-leather">{one(p.fpts)}</p>
-              <RangeSpread fpts={p.fpts} floor={p.floor} ceiling={p.ceiling} />
+              <RangeBar fpts={p.fpts} floor={p.floor} ceiling={p.ceiling} />
             </div>
             <p className="mt-1 text-muted">projected fantasy points in {one(p.minutes)} minutes</p>
           </section>
@@ -87,17 +87,28 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
   )
 }
 
-function RangeSpread({ fpts, floor, ceiling }) {
-  const up = Math.round((ceiling - fpts) * 10) / 10
-  const down = Math.round((fpts - floor) * 10) / 10
+function RangeBar({ fpts, floor, ceiling }) {
+  const filled = ceiling > floor ? Math.min(1, Math.max(0, (fpts - floor) / (ceiling - floor))) : 0.5
   const label = `Likely range ${one(floor)} to ${one(ceiling)}`
-  if (up === down) {
-    return <span title={label} aria-label={label} className="text-lg font-semibold text-muted tabular">±{one(up)}</span>
-  }
   return (
-    <span title={label} aria-label={label} className="flex flex-col text-sm font-semibold leading-tight text-muted tabular">
-      <span>+{one(up)}</span>
-      <span>−{one(down)}</span>
+    <div title={label} aria-label={label} className="flex h-16 items-stretch gap-1.5">
+      <div className="relative w-2 overflow-hidden rounded-full bg-chalk ring-1 ring-rule">
+        <div className="absolute inset-x-0 bottom-0 bg-leather/30" style={{ height: `${filled * 100}%` }} />
+        <div className="absolute inset-x-0 h-0.5 bg-leather" style={{ bottom: `${filled * 100}%` }} />
+      </div>
+      <div className="flex flex-col justify-between leading-none">
+        <RangeLabel name="Ceil" value={ceiling} />
+        <RangeLabel name="Floor" value={floor} />
+      </div>
+    </div>
+  )
+}
+
+function RangeLabel({ name, value }) {
+  return (
+    <span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-muted">{name} </span>
+      <span className="font-display text-xs font-semibold tabular text-muted">{one(value)}</span>
     </span>
   )
 }
