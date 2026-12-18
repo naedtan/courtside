@@ -4,7 +4,7 @@ import Headshot from './Headshot'
 import { Notice } from './States'
 import { usePlayers, useSlates } from '../lib/api'
 import { buildTeam, winChance } from '../lib/matchup'
-import { useSleeperLive, useSleeperMatchup } from '../lib/sleeper'
+import { useFollowLive, useSleeperLive, useSleeperMatchup } from '../lib/sleeper'
 import { INJURY, one } from '../lib/format'
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -18,9 +18,12 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
   const week = weeks?.[weekIdx]
   const [modeOverride, setMode] = useState(null)
   const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week)
-  const live = useSleeperLive(meta.season, week?.week)
   const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
   const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
+  const teams = new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))
+  const games = [...teams].flatMap((team) => (week?.teams[team] || []).map((g) => ({ ...g, team })))
+  const live = useSleeperLive(meta.season, week?.week, games)
+  useFollowLive(sleeper, live)
   const projected = new Set(meta.days.filter((d) => d.projected).map((d) => d.date))
   const slateQueries = useSlates((week?.dates || []).filter((d) => projected.has(d)), meta.generated_at)
   const slates = Object.fromEntries(slateQueries.filter((q) => q.data).map((q) => [q.data.date, q.data]))
@@ -72,7 +75,7 @@ export default function MatchupView({ meta, weeks, league, base, weights, onPick
         {lockIn
           ? 'A locked player is worth their locked game. Anyone else is worth what you can expect from their games left, or from their latest game if it can still be locked. Projected totals fill the open slots with the best players on the roster, bench included.'
           : 'Each player is worth their finished games plus the projections for games left. Projected totals add the points Sleeper has counted to the best lineup each day from the whole roster, bench included.'}{' '}
-        Injured reserve doesn't count. Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Scores and locks update from Sleeper every two minutes.
+        Injured reserve doesn't count. Days past the projection window use the season average (shown in italics). The small purple number is Sleeper's projection. Tip-off times are in your time zone, under US game days. Scores and locks update from Sleeper every two minutes while one of these players is in a game, and after each game ends.
       </p>
     </section>
   )
