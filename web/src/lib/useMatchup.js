@@ -1,9 +1,10 @@
 import { usePlayers, useSlates } from './api'
 import { buildTeam, winChance } from './matchup'
+import { usToday } from './format'
 import { useFollowLive, useSleeperLive, useSleeperMatchup } from './sleeper'
 
 export function useMatchup({ meta, week, league, base, weights, lockIn: lockInChoice = null }) {
-  const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week)
+  const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week, !!week?.dates.includes(usToday()))
   const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
   const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
   const teams = new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))

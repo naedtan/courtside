@@ -14,45 +14,59 @@ export async function sleeper(path, root = `${API}/v1`) {
   return res.json()
 }
 
-export function useSleeperMatchup(leagueId, userId, week) {
-  return useQuery({
-    queryKey: ['sleeper-matchup', leagueId, week],
-    enabled: !!(leagueId && userId && week),
-    staleTime: LIVE_MS,
+export function useSleeperMatchup(leagueId, userId, week, current = false) {
+  const enabled = !!(leagueId && userId && week)
+  const setup = useQuery({
+    queryKey: ['sleeper-league', leagueId],
+    enabled,
+    staleTime: 30 * MINUTE,
     queryFn: async () => {
-      const [league, rosters, users, matchups] = await Promise.all([
-        sleeper(`/league/${leagueId}`), sleeper(`/league/${leagueId}/rosters`),
-        sleeper(`/league/${leagueId}/users`), sleeper(`/league/${leagueId}/matchups/${week}`),
+      const [league, rosters, users] = await Promise.all([
+        sleeper(`/league/${leagueId}`), sleeper(`/league/${leagueId}/rosters`), sleeper(`/league/${leagueId}/users`),
       ])
-      const mine = rosters.find((r) => r.owner_id === userId || (r.co_owners || []).includes(userId))
-      if (!mine) throw new Error("You don't have a team in this league.")
-      const myMatch = (matchups || []).find((m) => m.roster_id === mine.roster_id)
-      if (!myMatch?.matchup_id) throw new Error(`No matchup for week ${week} yet (a bye, or the schedule isn't out).`)
-      const oppMatch = matchups.find((m) => m.matchup_id === myMatch.matchup_id && m.roster_id !== mine.roster_id)
-      const oppRoster = rosters.find((r) => r.roster_id === oppMatch?.roster_id)
-      const team = (roster, match) => {
-        const user = users.find((u) => u.user_id === roster?.owner_id)
-        return {
-          name: user?.metadata?.team_name || user?.display_name || 'Opponent',
-          owner: user?.display_name,
-          slots: (league.roster_positions || []).filter((p) => p !== 'BN' && p !== 'IR'),
-          benchSlots: (league.roster_positions || []).filter((p) => p === 'BN').length,
-          irSlots: league.settings?.reserve_slots || 0,
-          starters: match?.starters || [],
-          players: match?.players || roster?.players || [],
-          reserve: roster?.reserve || [],
-          points: match?.players_points || {},
-          score: match?.points || 0,
-        }
-      }
-      return {
-        // Sleeper's API doesn't name Lock-In mode; game_mode 1 is what Lock-In leagues report.
-        lockIn: league.settings?.game_mode === 1,
-        me: team(mine, myMatch),
-        opp: oppMatch ? team(oppRoster, oppMatch) : null,
-      }
+      return { league, rosters, users }
     },
   })
+  const matchups = useQuery({
+    queryKey: ['sleeper-matchups', leagueId, week],
+    enabled: enabled && !!setup.data,
+    staleTime: 0,
+    refetchInterval: current ? LIVE_MS : false,
+    queryFn: () => sleeper(`/league/${leagueId}/matchups/${week}`),
+    select: (rows) => matchupTeams(setup.data, rows, userId, week),
+  })
+  const error = setup.error || matchups.error
+  return { data: matchups.data, isError: !!error, error, refetch: matchups.refetch }
+}
+
+function matchupTeams({ league, rosters, users }, matchups, userId, week) {
+  const mine = rosters.find((r) => r.owner_id === userId || (r.co_owners || []).includes(userId))
+  if (!mine) throw new Error("You don't have a team in this league.")
+  const myMatch = (matchups || []).find((m) => m.roster_id === mine.roster_id)
+  if (!myMatch?.matchup_id) throw new Error(`No matchup for week ${week} yet (a bye, or the schedule isn't out).`)
+  const oppMatch = matchups.find((m) => m.matchup_id === myMatch.matchup_id && m.roster_id !== mine.roster_id)
+  const oppRoster = rosters.find((r) => r.roster_id === oppMatch?.roster_id)
+  const team = (roster, match) => {
+    const user = users.find((u) => u.user_id === roster?.owner_id)
+    return {
+      name: user?.metadata?.team_name || user?.display_name || 'Opponent',
+      owner: user?.display_name,
+      slots: (league.roster_positions || []).filter((p) => p !== 'BN' && p !== 'IR'),
+      benchSlots: (league.roster_positions || []).filter((p) => p === 'BN').length,
+      irSlots: league.settings?.reserve_slots || 0,
+      starters: match?.starters || [],
+      players: match?.players || roster?.players || [],
+      reserve: roster?.reserve || [],
+      points: match?.players_points || {},
+      score: match?.points || 0,
+    }
+  }
+  return {
+    // Sleeper's API doesn't name Lock-In mode; game_mode 1 is what Lock-In leagues report.
+    lockIn: league.settings?.game_mode === 1,
+    me: team(mine, myMatch),
+    opp: oppMatch ? team(oppRoster, oppMatch) : null,
+  }
 }
 
 export function pace(games, status, now = Date.now()) {
@@ -106,7 +120,7 @@ export function useSleeperLive(season, week, games) {
   }
 }
 
-export function useFollowLive(query, { live, finished }) {
+export function useFollowLive(query, { finished }) {
   const { refetch } = query
   const seen = useRef(finished)
   useEffect(() => {
@@ -114,9 +128,4 @@ export function useFollowLive(query, { live, finished }) {
     seen.current = finished
     refetch()
   }, [finished, refetch])
-  useEffect(() => {
-    if (!live) return
-    const id = setInterval(() => { if (!document.hidden) refetch() }, LIVE_MS)
-    return () => clearInterval(id)
-  }, [live, refetch])
 }
