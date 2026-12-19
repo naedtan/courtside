@@ -10,7 +10,7 @@ const UNTIMED_MS = 15 * MINUTE
 const MAX_WAIT_MS = 6 * 60 * MINUTE
 
 export async function sleeper(path, root = `${API}/v1`) {
-  const res = await fetch(root + path)
+  const res = await fetch(root + path, { cache: 'no-store' })
   if (!res.ok) throw new Error(`Sleeper answered ${res.status}. Try again in a minute.`)
   return res.json()
 }
