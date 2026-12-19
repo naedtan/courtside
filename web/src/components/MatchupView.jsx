@@ -9,11 +9,11 @@ const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 const tipTitle = (iso) => `Tip-off ${new Date(iso).toLocaleString([], { weekday: 'long', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })}`
 
-export default function MatchupView({ meta, weeks, league, base, weights, onPickLeague }) {
+export default function MatchupView({ meta, weeks, league, base, onPickLeague }) {
   const [weekIdx, setWeekIdx] = useState(0)
   const week = weeks?.[weekIdx]
   const [modeOverride, setMode] = useState(null)
-  const m = useMatchup({ meta, week, league, base, weights, lockIn: modeOverride })
+  const m = useMatchup({ meta, week, league, base, lockIn: modeOverride })
 
   if (m.status === 'no-league') {
     return (

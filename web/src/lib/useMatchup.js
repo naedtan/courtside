@@ -3,7 +3,7 @@ import { buildTeam, winChance } from './matchup'
 import { usToday } from './format'
 import { useFollowLive, useSleeperLive, useSleeperMatchup } from './sleeper'
 
-export function useMatchup({ meta, week, league, base, weights, lockIn: lockInChoice = null }) {
+export function useMatchup({ meta, week, league, base, lockIn: lockInChoice = null }) {
   const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week, !!week?.dates.includes(usToday()))
   const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
   const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
@@ -23,7 +23,7 @@ export function useMatchup({ meta, week, league, base, weights, lockIn: lockInCh
   if (!sleeper.data || !players.data || !slatesReady || live.isLoading) return { status: 'loading' }
 
   const lockIn = lockInChoice ?? sleeper.data.lockIn
-  const ctx = { week, slates, base, weights, lockIn, histories: players.data, live: live.data }
+  const ctx = { week, slates, base, weights: sleeper.data.weights, lockIn, histories: players.data, live: live.data }
   const me = buildTeam(sleeper.data.me, ctx)
   const opp = sleeper.data.opp && buildTeam(sleeper.data.opp, ctx)
   return { status: 'ready', lockIn, me, opp, chance: opp ? winChance(me.total, opp.total) : null }

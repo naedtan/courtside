@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { usToday } from './format'
+import { leagueWeights } from './league'
 
 const API = 'https://api.sleeper.app'
 const MINUTE = 60_000
@@ -64,6 +65,7 @@ function matchupTeams({ league, rosters, users }, matchups, userId, week) {
   return {
     // Sleeper's API doesn't name Lock-In mode; game_mode 1 is what Lock-In leagues report.
     lockIn: league.settings?.game_mode === 1,
+    weights: leagueWeights(league.scoring_settings),
     me: team(mine, myMatch),
     opp: oppMatch ? team(oppRoster, oppMatch) : null,
   }
