@@ -134,7 +134,7 @@ function SlotCell({ r, group, lockIn, onMark }) {
       )}
       {lockIn && r.mark && !r.locked && (
         <span className="block text-[11px] font-normal text-muted" title="Sleeper is counting this game, but its public data can't show a lock until the next game starts.">
-          Counting {pts(r.sofar)}, lock unconfirmed
+          Counting {pts(r.sofar)}, unconfirmed
         </span>
       )}
       {lockIn && r.mark ? (
@@ -167,7 +167,7 @@ function TeamPanel({ team, week, lockIn, side, onMark }) {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] table-fixed text-sm tabular">
           <colgroup>
-            <col className="w-16" /><col className="w-[170px]" />
+            <col className="w-24" /><col className="w-[170px]" />
             {Array.from({ length: 7 }, (_, i) => <col key={i} />)}
           </colgroup>
           <thead>
