@@ -132,6 +132,11 @@ function SlotCell({ r, group, lockIn, onMark }) {
           {one(Math.round(r.value * 10) / 10)}
         </span>
       )}
+      {lockIn && r.mark && !r.locked && (
+        <span className="block text-[11px] font-normal text-muted" title="Sleeper is counting this game, but its public data can't show a lock until the next game starts.">
+          Counting {pts(r.sofar)}, lock unconfirmed
+        </span>
+      )}
       {lockIn && r.mark ? (
         <button type="button" onClick={() => onMark(r.mark)} aria-pressed={r.locked}
           title={r.locked ? 'You marked this lock. Sleeper confirms it once the next game starts.' : 'Locked this game in Sleeper? Mark it here.'}
