@@ -49,8 +49,8 @@ export default function MatchupView({ meta, weeks, league, base, onPickLeague })
       {opp && <WinBar me={me} opp={opp} chance={chance} />}
 
       <div className="mt-8 grid gap-6 xl:grid-cols-2">
-        <TeamPanel team={me} week={week} lockIn={lockIn} side="me" />
-        {opp ? <TeamPanel team={opp} week={week} lockIn={lockIn} side="opp" /> : <p className="text-muted">No opponent this week.</p>}
+        <TeamPanel team={me} week={week} lockIn={lockIn} side="me" onMark={m.toggleMark} />
+        {opp ? <TeamPanel team={opp} week={week} lockIn={lockIn} side="opp" onMark={m.toggleMark} /> : <p className="text-muted">No opponent this week.</p>}
       </div>
     </section>
   )
@@ -122,7 +122,7 @@ function PlayerCell({ r, align = 'left', pad = '' }) {
   )
 }
 
-function SlotCell({ r, group, lockIn }) {
+function SlotCell({ r, group, lockIn, onMark }) {
   const starter = group === 'start'
   return (
     <td className={`py-1.5 pl-4 text-xs font-semibold ${GROUPS[group].slot}`}>
@@ -132,7 +132,13 @@ function SlotCell({ r, group, lockIn }) {
           {one(Math.round(r.value * 10) / 10)}
         </span>
       )}
-      {lockIn && r.locked && <span className="block text-[11px] text-lane">Locked</span>}
+      {lockIn && r.mark ? (
+        <button type="button" onClick={() => onMark(r.mark)} aria-pressed={r.locked}
+          title={r.locked ? 'You marked this lock. Sleeper confirms it once the next game starts.' : 'Locked this game in Sleeper? Mark it here.'}
+          className={`block text-[11px] underline decoration-dotted underline-offset-2 ${r.locked ? 'text-lane' : 'font-normal text-muted hover:text-ink'}`}>
+          {r.locked ? 'Locked' : 'Mark locked'}
+        </button>
+      ) : lockIn && r.locked && <span className="block text-[11px] text-lane">Locked</span>}
     </td>
   )
 }
@@ -142,7 +148,7 @@ function DayCells({ r, week, today }) {
   return r.cells.map((c, i) => <Cell key={week.dates[i]} c={c} shade={dayShade(week.dates[i], today)} />)
 }
 
-function TeamPanel({ team, week, lockIn, side }) {
+function TeamPanel({ team, week, lockIn, side, onMark }) {
   const today = usToday()
   return (
     <section aria-label={team.name} className="min-w-0 overflow-hidden rounded-lg border border-rule bg-paper">
@@ -170,7 +176,7 @@ function TeamPanel({ team, week, lockIn, side }) {
             <tbody key={g.key} className={g.key === 'start' ? '' : 'border-t-2 border-dashed border-rule'}>
               {g.rows.map((r, i) => (
                 <tr key={r.pid || `${g.key}${i}`} className={`border-b border-rule last:border-0 ${GROUPS[g.key].row}`}>
-                  <SlotCell r={r} group={g.key} lockIn={lockIn} />
+                  <SlotCell r={r} group={g.key} lockIn={lockIn} onMark={onMark} />
                   <PlayerCell r={r} />
                   <DayCells r={r} week={week} today={today} />
                 </tr>

@@ -109,6 +109,14 @@ describe('playerWeek', () => {
     expect(w.value).toBe(counted)
   })
 
+  it('counts a latest game the user marked as locked', () => {
+    const w = playerWeek({ ...args, lockIn: true, counted: 0, marks: new Set(['1|2026-12-14']) })
+    expect(w.locked).toBe(true)
+    expect(w.mark).toBe('1|2026-12-14')
+    expect(w.value).toBe(gamePoints(history.games[0], base))
+    expect(w.cells[0].locked).toBe(true)
+  })
+
   it('marks a player out when the slate leaves them off', () => {
     const w = playerWeek({ ...args, pid: '2', lockIn: false })
     expect(w.cells[2].out).toBe(true)
