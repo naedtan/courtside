@@ -24,6 +24,9 @@ const slateRow = { player_id: '1', fpts: 30, floor: 20, ceiling: 40, stats: { pt
 const slates = { '2026-12-16': { rows: [slateRow] } }
 
 describe('gamePoints', () => {
+  it('takes off points for technical and flagrant fouls', () => {
+    expect(gamePoints({ pts: 30, tf: 1, ff: 1 }, { pts: 1, tf: -2, ff: -2 })).toBe(26)
+  })
   it('adds bonuses at 40 and 50 points', () => {
     expect(gamePoints({ pts: 39 }, base)).toBe(19.5)
     expect(gamePoints({ pts: 40 }, base)).toBe(22)
@@ -104,6 +107,14 @@ describe('playerWeek', () => {
     expect(w.cells[2].locked).toBeUndefined()
     expect(w.cells[4].locked).toBeUndefined()
     expect(w.value).toBe(counted)
+  })
+
+  it('counts a latest game the user marked as locked', () => {
+    const w = playerWeek({ ...args, lockIn: true, counted: 0, marks: new Set(['1|2026-12-14']) })
+    expect(w.locked).toBe(true)
+    expect(w.mark).toBe('1|2026-12-14')
+    expect(w.value).toBe(gamePoints(history.games[0], base))
+    expect(w.cells[0].locked).toBe(true)
   })
 
   it('marks a player out when the slate leaves them off', () => {

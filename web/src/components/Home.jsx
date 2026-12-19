@@ -9,14 +9,14 @@ import { INJURY, dayName, one, tipTime } from '../lib/format'
 
 const TOP = 8
 
-export default function Home({ meta, weeks, league, base, weights, score, onPickLeague, onOpen, onPlayer }) {
+export default function Home({ meta, weeks, league, base, score, onPickLeague, onOpen, onPlayer }) {
   const day = meta.days.find((d) => d.projected && d.date >= meta.today)
   const week = weeks?.find((w) => day && w.dates.includes(day.date)) || weeks?.[0]
   const slate = useSlate(day?.date, meta.generated_at)
   const dayGames = useMemo(() => Object.entries(week?.teams || {})
     .flatMap(([team, list]) => list.filter((g) => g.date === day?.date).map((g) => ({ ...g, team }))), [week, day])
   const live = useSleeperLive(meta.season, week?.week, dayGames)
-  const m = useMatchup({ meta, week, league, base, weights })
+  const m = useMatchup({ meta, week, league, base })
   const rows = useMemo(() => (slate.data?.rows || []).filter((r) => !r.out).map(score).sort((a, b) => b.fpts - a.fpts), [slate.data, score])
 
   if (!day) return <Notice title="No games in the next few days">This page fills in once the schedule has games.</Notice>

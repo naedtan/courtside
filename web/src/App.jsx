@@ -76,10 +76,10 @@ export default function App() {
             <code>python pipeline/build.py</code>.
           </Notice>
         ) : !m ? null : view === 'home' ? (
-          <Home meta={m} weeks={weeks.data} league={league} base={base} weights={weights} score={score}
+          <Home meta={m} weeks={weeks.data} league={league} base={base} score={score}
             onPickLeague={() => setScoringOpen(true)} onOpen={open} onPlayer={setPlayerId} />
         ) : view === 'matchup' ? (
-          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} weights={weights} onPickLeague={() => setScoringOpen(true)} />
+          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} onPickLeague={() => setScoringOpen(true)} />
         ) : !date ? (
           <Notice title="No games in the next few days">Projections appear here once the schedule has games.</Notice>
         ) : loadError ? (
