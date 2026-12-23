@@ -1,0 +1,2042 @@
+{
+ "date": "2026-12-14",
+ "games": {
+  "1393723976592654336": {
+   "home": "ORL",
+   "away": "PHI",
+   "tip": "2026-12-15T00:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "1511",
+     "name": "Joel Embiid",
+     "team": "PHI",
+     "ours": 27.6,
+     "sleeper": 22.9
+    },
+    {
+     "id": "1362",
+     "name": "LeBron James",
+     "team": "PHI",
+     "ours": 25.1,
+     "sleeper": 21.4
+    },
+    {
+     "id": "2126",
+     "name": "Tyrese Maxey",
+     "team": "PHI",
+     "ours": 23.1,
+     "sleeper": 21.9
+    },
+    {
+     "id": "4737",
+     "name": "VJ Edgecombe",
+     "team": "PHI",
+     "ours": 20.1,
+     "sleeper": 18.1
+    },
+    {
+     "id": "2143",
+     "name": "Desmond Bane",
+     "team": "ORL",
+     "ours": 19.9,
+     "sleeper": 18.5
+    },
+    {
+     "id": "1883",
+     "name": "Wendell Carter Jr.",
+     "team": "ORL",
+     "ours": 19.1,
+     "sleeper": 16.1
+    },
+    {
+     "id": "2590",
+     "name": "Anthony Black",
+     "team": "ORL",
+     "ours": 18.1,
+     "sleeper": 17.3
+    },
+    {
+     "id": "2305",
+     "name": "Jalen Suggs",
+     "team": "ORL",
+     "ours": 17.2,
+     "sleeper": 17.3
+    },
+    {
+     "id": "2009",
+     "name": "Kevin Porter Jr.",
+     "team": "ORL",
+     "ours": 16.4,
+     "sleeper": 10.1
+    },
+    {
+     "id": "2010",
+     "name": "Goga Bitadze",
+     "team": "ORL",
+     "ours": 14.1,
+     "sleeper": 16.7
+    },
+    {
+     "id": "2711",
+     "name": "Tristan da Silva",
+     "team": "ORL",
+     "ours": 12.9,
+     "sleeper": 13.5
+    },
+    {
+     "id": "2492",
+     "name": "Dominick Barlow",
+     "team": "PHI",
+     "ours": 11.7,
+     "sleeper": 15.3
+    },
+    {
+     "id": "1141",
+     "name": "Kentavious Caldwell-Pope",
+     "team": "PHI",
+     "ours": 10.3,
+     "sleeper": 9.2
+    },
+    {
+     "id": "1983",
+     "name": "Anfernee Simons",
+     "team": "PHI",
+     "ours": 8.7,
+     "sleeper": 10.9
+    },
+    {
+     "id": "2749",
+     "name": "Adem Bona",
+     "team": "PHI",
+     "ours": 7.3,
+     "sleeper": 9.4
+    },
+    {
+     "id": "1486",
+     "name": "Nikola Vu\u010devi\u0107",
+     "team": "ORL",
+     "ours": 7.2,
+     "sleeper": 11.8
+    },
+    {
+     "id": "2477",
+     "name": "Jabari Walker",
+     "team": "PHI",
+     "ours": 6.6,
+     "sleeper": 9.6
+    },
+    {
+     "id": "1925",
+     "name": "Jevon Carter",
+     "team": "ORL",
+     "ours": 5.0,
+     "sleeper": 6.8
+    },
+    {
+     "id": "4765",
+     "name": "Jase Richardson",
+     "team": "ORL",
+     "ours": 3.4,
+     "sleeper": 4.7
+    },
+    {
+     "id": "2537",
+     "name": "Jamal Cain",
+     "team": "ORL",
+     "ours": 3.4,
+     "sleeper": 6.1
+    }
+   ]
+  },
+  "1393723978190684160": {
+   "home": "DET",
+   "away": "BKN",
+   "tip": "2026-12-15T00:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "2566",
+     "name": "Ausar Thompson",
+     "team": "DET",
+     "ours": 24.5,
+     "sleeper": 22.7
+    },
+    {
+     "id": "1535",
+     "name": "Julius Randle",
+     "team": "BKN",
+     "ours": 19.9,
+     "sleeper": 21.0
+    },
+    {
+     "id": "2776",
+     "name": "Daniss Jenkins",
+     "team": "DET",
+     "ours": 18.8,
+     "sleeper": 14.9
+    },
+    {
+     "id": "2275",
+     "name": "Day'Ron Sharpe",
+     "team": "BKN",
+     "ours": 17.9,
+     "sleeper": 20.6
+    },
+    {
+     "id": "2125",
+     "name": "Isaiah Joe",
+     "team": "DET",
+     "ours": 17.2,
+     "sleeper": 14.6
+    },
+    {
+     "id": "2285",
+     "name": "Trey Murphy III",
+     "team": "BKN",
+     "ours": 17.1,
+     "sleeper": 18.1
+    },
+    {
+     "id": "1809",
+     "name": "John Collins",
+     "team": "DET",
+     "ours": 16.6,
+     "sleeper": 14.1
+    },
+    {
+     "id": "1941",
+     "name": "Kevin Huerter",
+     "team": "DET",
+     "ours": 15.5,
+     "sleeper": 11.3
+    },
+    {
+     "id": "1961",
+     "name": "Duncan Robinson",
+     "team": "DET",
+     "ours": 14.8,
+     "sleeper": 17.8
+    },
+    {
+     "id": "4743",
+     "name": "Danny Wolf",
+     "team": "BKN",
+     "ours": 14.4,
+     "sleeper": 13.9
+    },
+    {
+     "id": "4871",
+     "name": "Mikel Brown Jr.",
+     "team": "BKN",
+     "ours": 13.3,
+     "sleeper": 14.3
+    },
+    {
+     "id": "2836",
+     "name": "Ronald Holland II",
+     "team": "DET",
+     "ours": 10.5,
+     "sleeper": 16.0
+    },
+    {
+     "id": "2571",
+     "name": "Noah Clowney",
+     "team": "BKN",
+     "ours": 10.3,
+     "sleeper": 10.1
+    },
+    {
+     "id": "2863",
+     "name": "Tolu Smith",
+     "team": "DET",
+     "ours": 9.4,
+     "sleeper": 3.4
+    },
+    {
+     "id": "4744",
+     "name": "Egor D\u00ebmin",
+     "team": "BKN",
+     "ours": 8.4,
+     "sleeper": 9.9
+    },
+    {
+     "id": "2012",
+     "name": "Jordan Poole",
+     "team": "BKN",
+     "ours": 7.5,
+     "sleeper": 8.3
+    },
+    {
+     "id": "2867",
+     "name": "Elijah Harkless",
+     "team": "DET",
+     "ours": 6.6,
+     "sleeper": 0.5
+    },
+    {
+     "id": "2432",
+     "name": "Keon Ellis",
+     "team": "BKN",
+     "ours": 4.8,
+     "sleeper": 5.8
+    },
+    {
+     "id": "4821",
+     "name": "Chaney Johnson",
+     "team": "BKN",
+     "ours": 4.2,
+     "sleeper": 2.7
+    },
+    {
+     "id": "4776",
+     "name": "Chaz Lanier",
+     "team": "DET",
+     "ours": 3.5,
+     "sleeper": 0.5
+    },
+    {
+     "id": "2465",
+     "name": "Josh Minott",
+     "team": "BKN",
+     "ours": 2.8,
+     "sleeper": 2.9
+    },
+    {
+     "id": "4745",
+     "name": "Drake Powell",
+     "team": "BKN",
+     "ours": 2.0,
+     "sleeper": 1.9
+    }
+   ]
+  },
+  "1393723978194878465": {
+   "home": "CHA",
+   "away": "TOR",
+   "tip": "2026-12-15T00:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "2289",
+     "name": "Scottie Barnes",
+     "team": "TOR",
+     "ours": 30.0,
+     "sleeper": 29.5
+    },
+    {
+     "id": "2001",
+     "name": "RJ Barrett",
+     "team": "TOR",
+     "ours": 19.4,
+     "sleeper": 17.9
+    },
+    {
+     "id": "2157",
+     "name": "Immanuel Quickley",
+     "team": "TOR",
+     "ours": 18.4,
+     "sleeper": 20.1
+    },
+    {
+     "id": "2036",
+     "name": "Naz Reid",
+     "team": "CHA",
+     "ours": 17.1,
+     "sleeper": 19.3
+    },
+    {
+     "id": "2568",
+     "name": "Brandon Miller",
+     "team": "CHA",
+     "ours": 16.4,
+     "sleeper": 17.9
+    },
+    {
+     "id": "1718",
+     "name": "Jakob Poeltl",
+     "team": "TOR",
+     "ours": 16.2,
+     "sleeper": 16.8
+    },
+    {
+     "id": "2474",
+     "name": "Moussa Diabat\u00e9",
+     "team": "CHA",
+     "ours": 15.8,
+     "sleeper": 18.1
+    },
+    {
+     "id": "1998",
+     "name": "Coby White",
+     "team": "CHA",
+     "ours": 15.2,
+     "sleeper": 18.1
+    },
+    {
+     "id": "1959",
+     "name": "Grayson Allen",
+     "team": "CHA",
+     "ours": 13.2,
+     "sleeper": 13.5
+    },
+    {
+     "id": "2723",
+     "name": "Ja'Kobe Walter",
+     "team": "TOR",
+     "ours": 12.8,
+     "sleeper": 13.8
+    },
+    {
+     "id": "2764",
+     "name": "Jamal Shead",
+     "team": "TOR",
+     "ours": 10.3,
+     "sleeper": 8.9
+    },
+    {
+     "id": "4880",
+     "name": "Allen Graves",
+     "team": "TOR",
+     "ours": 9.2,
+     "sleeper": 11.9
+    },
+    {
+     "id": "2831",
+     "name": "Jamison Battle",
+     "team": "TOR",
+     "ours": 8.1,
+     "sleeper": 8.1
+    },
+    {
+     "id": "1254",
+     "name": "Dennis Schr\u00f6der",
+     "team": "CHA",
+     "ours": 7.6,
+     "sleeper": 5.6
+    },
+    {
+     "id": "2061",
+     "name": "Grant Williams",
+     "team": "CHA",
+     "ours": 7.3,
+     "sleeper": 2.9
+    },
+    {
+     "id": "4777",
+     "name": "Ryan Kalkbrenner",
+     "team": "CHA",
+     "ours": 6.6,
+     "sleeper": 8.2
+    },
+    {
+     "id": "4868",
+     "name": "Christian Anderson",
+     "team": "CHA",
+     "ours": 6.6,
+     "sleeper": 5.0
+    },
+    {
+     "id": "4778",
+     "name": "Sion James",
+     "team": "CHA",
+     "ours": 4.8,
+     "sleeper": 7.9
+    },
+    {
+     "id": "1841",
+     "name": "Royce O'Neale",
+     "team": "CHA",
+     "ours": 4.5,
+     "sleeper": 4.6
+    },
+    {
+     "id": "4869",
+     "name": "Hannes Steinbach",
+     "team": "CHA",
+     "ours": 4.4,
+     "sleeper": 0.6
+    },
+    {
+     "id": "1548",
+     "name": "Kyle Anderson",
+     "team": "TOR",
+     "ours": 3.6,
+     "sleeper": 4.8
+    },
+    {
+     "id": "4967",
+     "name": "Nate Bittle",
+     "team": "TOR",
+     "ours": 3.0,
+     "sleeper": 4.7
+    },
+    {
+     "id": "2773",
+     "name": "PJ Hall",
+     "team": "CHA",
+     "ours": 2.1,
+     "sleeper": 0.6
+    },
+    {
+     "id": "4741",
+     "name": "Liam McNeeley",
+     "team": "CHA",
+     "ours": 1.6,
+     "sleeper": 0.5
+    }
+   ]
+  },
+  "1393723979797102592": {
+   "home": "BOS",
+   "away": "WAS",
+   "tip": "2026-12-15T00:30:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "1822",
+     "name": "Jayson Tatum",
+     "team": "BOS",
+     "ours": 32.2,
+     "sleeper": 30.5
+    },
+    {
+     "id": "1272",
+     "name": "Anthony Davis",
+     "team": "WAS",
+     "ours": 31.0,
+     "sleeper": 26.5
+    },
+    {
+     "id": "1830",
+     "name": "Derrick White",
+     "team": "BOS",
+     "ours": 20.6,
+     "sleeper": 18.2
+    },
+    {
+     "id": "4866",
+     "name": "AJ Dybantsa",
+     "team": "WAS",
+     "ours": 19.5,
+     "sleeper": 17.6
+    },
+    {
+     "id": "1945",
+     "name": "Trae Young",
+     "team": "WAS",
+     "ours": 19.5,
+     "sleeper": 18.7
+    },
+    {
+     "id": "2714",
+     "name": "Kyshawn George",
+     "team": "WAS",
+     "ours": 19.5,
+     "sleeper": 18.3
+    },
+    {
+     "id": "1887",
+     "name": "Mitchell Robinson",
+     "team": "BOS",
+     "ours": 19.2,
+     "sleeper": 14.2
+    },
+    {
+     "id": "2721",
+     "name": "Baylor Scheierman",
+     "team": "BOS",
+     "ours": 14.1,
+     "sleeper": 12.4
+    },
+    {
+     "id": "2733",
+     "name": "Alex Sarr",
+     "team": "WAS",
+     "ours": 14.1,
+     "sleeper": 15.7
+    },
+    {
+     "id": "2329",
+     "name": "Sam Hauser",
+     "team": "BOS",
+     "ours": 13.8,
+     "sleeper": 13.5
+    },
+    {
+     "id": "4752",
+     "name": "Hugo Gonz\u00e1lez",
+     "team": "BOS",
+     "ours": 11.1,
+     "sleeper": 14.4
+    },
+    {
+     "id": "2268",
+     "name": "Luka Garza",
+     "team": "BOS",
+     "ours": 10.7,
+     "sleeper": 9.6
+    },
+    {
+     "id": "2608",
+     "name": "Jordan Walsh",
+     "team": "BOS",
+     "ours": 10.3,
+     "sleeper": 13.0
+    },
+    {
+     "id": "1200",
+     "name": "Mike Conley",
+     "team": "BOS",
+     "ours": 10.0,
+     "sleeper": 5.7
+    },
+    {
+     "id": "2565",
+     "name": "Bilal Coulibaly",
+     "team": "WAS",
+     "ours": 9.2,
+     "sleeper": 8.5
+    },
+    {
+     "id": "2412",
+     "name": "Ron Harper Jr.",
+     "team": "BOS",
+     "ours": 8.0,
+     "sleeper": 6.0
+    },
+    {
+     "id": "4877",
+     "name": "Chris Cenac Jr.",
+     "team": "BOS",
+     "ours": 7.3,
+     "sleeper": 9.8
+    },
+    {
+     "id": "1378",
+     "name": "Khris Middleton",
+     "team": "WAS",
+     "ours": 5.9,
+     "sleeper": 3.1
+    },
+    {
+     "id": "4739",
+     "name": "Will Riley",
+     "team": "WAS",
+     "ours": 5.7,
+     "sleeper": 3.9
+    },
+    {
+     "id": "4738",
+     "name": "Tre Johnson",
+     "team": "WAS",
+     "ours": 5.6,
+     "sleeper": 7.3
+    },
+    {
+     "id": "2715",
+     "name": "Bub Carrington",
+     "team": "WAS",
+     "ours": 4.8,
+     "sleeper": 4.1
+    },
+    {
+     "id": "1974",
+     "name": "Deandre Ayton",
+     "team": "WAS",
+     "ours": 3.7,
+     "sleeper": 7.3
+    }
+   ]
+  },
+  "1393723979851628544": {
+   "home": "DAL",
+   "away": "MIL",
+   "tip": "2026-12-15T01:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "4760",
+     "name": "Cooper Flagg",
+     "team": "DAL",
+     "ours": 31.3,
+     "sleeper": 31.3
+    },
+    {
+     "id": "1054",
+     "name": "Kyrie Irving",
+     "team": "DAL",
+     "ours": 21.0,
+     "sleeper": 24.5
+    },
+    {
+     "id": "1997",
+     "name": "Daniel Gafford",
+     "team": "DAL",
+     "ours": 18.5,
+     "sleeper": 18.0
+    },
+    {
+     "id": "2086",
+     "name": "Tyler Herro",
+     "team": "MIL",
+     "ours": 17.9,
+     "sleeper": 21.7
+    },
+    {
+     "id": "2029",
+     "name": "P.J. Washington",
+     "team": "DAL",
+     "ours": 17.3,
+     "sleeper": 16.7
+    },
+    {
+     "id": "2726",
+     "name": "Kel'el Ware",
+     "team": "MIL",
+     "ours": 16.6,
+     "sleeper": 23.5
+    },
+    {
+     "id": "2583",
+     "name": "Jaime Jaquez Jr.",
+     "team": "MIL",
+     "ours": 14.3,
+     "sleeper": 16.3
+    },
+    {
+     "id": "4883",
+     "name": "Brayden Burries",
+     "team": "MIL",
+     "ours": 13.2,
+     "sleeper": 18.0
+    },
+    {
+     "id": "2463",
+     "name": "Ryan Rollins",
+     "team": "MIL",
+     "ours": 13.0,
+     "sleeper": 15.1
+    },
+    {
+     "id": "1799",
+     "name": "Kyle Kuzma",
+     "team": "MIL",
+     "ours": 11.7,
+     "sleeper": 15.1
+    },
+    {
+     "id": "2233",
+     "name": "Naji Marshall",
+     "team": "DAL",
+     "ours": 11.1,
+     "sleeper": 11.6
+    },
+    {
+     "id": "2028",
+     "name": "Caleb Martin",
+     "team": "DAL",
+     "ours": 11.0,
+     "sleeper": 12.5
+    },
+    {
+     "id": "2737",
+     "name": "Zaccharie Risacher",
+     "team": "DAL",
+     "ours": 10.8,
+     "sleeper": 12.8
+    },
+    {
+     "id": "2281",
+     "name": "Santi Aldama",
+     "team": "DAL",
+     "ours": 9.9,
+     "sleeper": 6.4
+    },
+    {
+     "id": "4885",
+     "name": "Morez Johnson Jr.",
+     "team": "DAL",
+     "ours": 9.9,
+     "sleeper": 9.4
+    },
+    {
+     "id": "2657",
+     "name": "Pete Nance",
+     "team": "MIL",
+     "ours": 7.6,
+     "sleeper": 1.8
+    },
+    {
+     "id": "2482",
+     "name": "Ousmane Dieng",
+     "team": "MIL",
+     "ours": 7.4,
+     "sleeper": 10.5
+    },
+    {
+     "id": "4884",
+     "name": "Nate Ament",
+     "team": "MIL",
+     "ours": 6.9,
+     "sleeper": 8.4
+    },
+    {
+     "id": "2468",
+     "name": "Max Christie",
+     "team": "DAL",
+     "ours": 6.8,
+     "sleeper": 7.6
+    },
+    {
+     "id": "4757",
+     "name": "Walter Clayton Jr.",
+     "team": "DAL",
+     "ours": 6.5,
+     "sleeper": 7.4
+    },
+    {
+     "id": "2856",
+     "name": "Cormac Ryan",
+     "team": "MIL",
+     "ours": 5.5,
+     "sleeper": 0.5
+    },
+    {
+     "id": "2417",
+     "name": "AJ Green",
+     "team": "MIL",
+     "ours": 4.7,
+     "sleeper": 2.3
+    },
+    {
+     "id": "4759",
+     "name": "Kasparas Jaku\u010dionis",
+     "team": "MIL",
+     "ours": 3.5,
+     "sleeper": 5.7
+    },
+    {
+     "id": "1982",
+     "name": "Gary Trent Jr.",
+     "team": "MIL",
+     "ours": 3.0,
+     "sleeper": 0.8
+    },
+    {
+     "id": "2257",
+     "name": "Jericho Sims",
+     "team": "MIL",
+     "ours": 2.8,
+     "sleeper": 4.2
+    },
+    {
+     "id": "1690",
+     "name": "Caris LeVert",
+     "team": "MIL",
+     "ours": 2.8,
+     "sleeper": 1.0
+    },
+    {
+     "id": "2567",
+     "name": "Marcus Sasser",
+     "team": "DAL",
+     "ours": 2.5,
+     "sleeper": 0.4
+    },
+    {
+     "id": "4789",
+     "name": "Bogoljub Markovi\u0107",
+     "team": "MIL",
+     "ours": 2.0,
+     "sleeper": 0.5
+    }
+   ]
+  },
+  "1393723981621624832": {
+   "home": "MEM",
+   "away": "GSW",
+   "tip": "2026-12-15T01:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "1085",
+     "name": "Stephen Curry",
+     "team": "GSW",
+     "ours": 24.0,
+     "sleeper": 21.9
+    },
+    {
+     "id": "4864",
+     "name": "Yaxel Lendeborg",
+     "team": "GSW",
+     "ours": 22.9,
+     "sleeper": 22.5
+    },
+    {
+     "id": "4748",
+     "name": "Cedric Coward",
+     "team": "MEM",
+     "ours": 22.7,
+     "sleeper": 25.3
+    },
+    {
+     "id": "2564",
+     "name": "Brandin Podziemski",
+     "team": "GSW",
+     "ours": 20.2,
+     "sleeper": 17.9
+    },
+    {
+     "id": "2752",
+     "name": "Cam Spencer",
+     "team": "MEM",
+     "ours": 18.1,
+     "sleeper": 18.5
+    },
+    {
+     "id": "2265",
+     "name": "Charles Bassey",
+     "team": "GSW",
+     "ours": 17.3,
+     "sleeper": 21.9
+    },
+    {
+     "id": "2718",
+     "name": "Zach Edey",
+     "team": "MEM",
+     "ours": 16.5,
+     "sleeper": 17.5
+    },
+    {
+     "id": "1972",
+     "name": "De'Anthony Melton",
+     "team": "GSW",
+     "ours": 15.7,
+     "sleeper": 15.0
+    },
+    {
+     "id": "2488",
+     "name": "Gui Santos",
+     "team": "GSW",
+     "ours": 12.6,
+     "sleeper": 12.6
+    },
+    {
+     "id": "2587",
+     "name": "Kris Murray",
+     "team": "MEM",
+     "ours": 12.4,
+     "sleeper": 11.1
+    },
+    {
+     "id": "2753",
+     "name": "Jaylen Wells",
+     "team": "MEM",
+     "ours": 12.1,
+     "sleeper": 13.4
+    },
+    {
+     "id": "2159",
+     "name": "Isaiah Stewart",
+     "team": "MEM",
+     "ours": 11.8,
+     "sleeper": 10.0
+    },
+    {
+     "id": "4780",
+     "name": "Javon Small",
+     "team": "MEM",
+     "ours": 11.5,
+     "sleeper": 9.2
+    },
+    {
+     "id": "2582",
+     "name": "Taylor Hendricks",
+     "team": "MEM",
+     "ours": 11.2,
+     "sleeper": 11.2
+    },
+    {
+     "id": "1257",
+     "name": "Al Horford",
+     "team": "GSW",
+     "ours": 10.6,
+     "sleeper": 13.0
+    },
+    {
+     "id": "2397",
+     "name": "Brandon Williams",
+     "team": "GSW",
+     "ours": 9.7,
+     "sleeper": 8.0
+    },
+    {
+     "id": "1512",
+     "name": "Jerami Grant",
+     "team": "MEM",
+     "ours": 9.6,
+     "sleeper": 11.4
+    },
+    {
+     "id": "2416",
+     "name": "Scotty Pippen Jr.",
+     "team": "MEM",
+     "ours": 8.6,
+     "sleeper": 13.9
+    },
+    {
+     "id": "1671",
+     "name": "Georges Niang",
+     "team": "GSW",
+     "ours": 8.2,
+     "sleeper": 10.2
+    },
+    {
+     "id": "4773",
+     "name": "Will Richard",
+     "team": "GSW",
+     "ours": 6.6,
+     "sleeper": 5.5
+    },
+    {
+     "id": "4782",
+     "name": "Jahmai Mashack",
+     "team": "MEM",
+     "ours": 6.2,
+     "sleeper": 5.5
+    }
+   ]
+  },
+  "1393723982015889408": {
+   "home": "CHI",
+   "away": "MIA",
+   "tip": "2026-12-15T01:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "1380",
+     "name": "Giannis Antetokounmpo",
+     "team": "MIA",
+     "ours": 32.1,
+     "sleeper": 36.8
+    },
+    {
+     "id": "1846",
+     "name": "Bam Adebayo",
+     "team": "MIA",
+     "ours": 24.0,
+     "sleeper": 27.2
+    },
+    {
+     "id": "2313",
+     "name": "Josh Giddey",
+     "team": "CHI",
+     "ours": 20.5,
+     "sleeper": 22.6
+    },
+    {
+     "id": "2301",
+     "name": "Davion Mitchell",
+     "team": "MIA",
+     "ours": 18.2,
+     "sleeper": 21.3
+    },
+    {
+     "id": "2156",
+     "name": "Jalen Smith",
+     "team": "CHI",
+     "ours": 17.5,
+     "sleeper": 21.0
+    },
+    {
+     "id": "2835",
+     "name": "Matas Buzelis",
+     "team": "CHI",
+     "ours": 16.4,
+     "sleeper": 17.7
+    },
+    {
+     "id": "1081",
+     "name": "Klay Thompson",
+     "team": "MIA",
+     "ours": 13.9,
+     "sleeper": 16.8
+    },
+    {
+     "id": "2145",
+     "name": "Tre Jones",
+     "team": "CHI",
+     "ours": 13.6,
+     "sleeper": 16.0
+    },
+    {
+     "id": "1707",
+     "name": "Buddy Hield",
+     "team": "CHI",
+     "ours": 12.4,
+     "sleeper": 9.7
+    },
+    {
+     "id": "2032",
+     "name": "Nic Claxton",
+     "team": "CHI",
+     "ours": 11.3,
+     "sleeper": 11.9
+    },
+    {
+     "id": "2120",
+     "name": "Isaac Okoro",
+     "team": "CHI",
+     "ours": 10.9,
+     "sleeper": 11.6
+    },
+    {
+     "id": "1525",
+     "name": "Andrew Wiggins",
+     "team": "MIA",
+     "ours": 10.8,
+     "sleeper": 13.6
+    },
+    {
+     "id": "1589",
+     "name": "Bobby Portis Jr.",
+     "team": "MIA",
+     "ours": 10.5,
+     "sleeper": 10.7
+    },
+    {
+     "id": "4915",
+     "name": "Ryan Conwell",
+     "team": "MIA",
+     "ours": 10.2,
+     "sleeper": 13.2
+    },
+    {
+     "id": "2576",
+     "name": "Jordan Hawkins",
+     "team": "CHI",
+     "ours": 8.5,
+     "sleeper": 1.0
+    },
+    {
+     "id": "2480",
+     "name": "Nikola Jovi\u0107",
+     "team": "MIA",
+     "ours": 8.0,
+     "sleeper": 3.0
+    },
+    {
+     "id": "4736",
+     "name": "Noa Essengue",
+     "team": "CHI",
+     "ours": 7.8,
+     "sleeper": 8.2
+    },
+    {
+     "id": "4928",
+     "name": "Jaylin Sellers",
+     "team": "CHI",
+     "ours": 7.2,
+     "sleeper": 0.6
+    },
+    {
+     "id": "2118",
+     "name": "Patrick Williams",
+     "team": "CHI",
+     "ours": 7.0,
+     "sleeper": 8.2
+    },
+    {
+     "id": "4813",
+     "name": "Myron Gardner",
+     "team": "MIA",
+     "ours": 6.8,
+     "sleeper": 8.0
+    },
+    {
+     "id": "1866",
+     "name": "Zach Collins",
+     "team": "CHI",
+     "ours": 4.8,
+     "sleeper": 3.1
+    },
+    {
+     "id": "2360",
+     "name": "Dru Smith",
+     "team": "MIA",
+     "ours": 4.7,
+     "sleeper": 5.0
+    },
+    {
+     "id": "4863",
+     "name": "Dailyn Swain",
+     "team": "CHI",
+     "ours": 4.5,
+     "sleeper": 1.8
+    },
+    {
+     "id": "2497",
+     "name": "Simone Fontecchio",
+     "team": "MIA",
+     "ours": 3.5,
+     "sleeper": 3.8
+    },
+    {
+     "id": "2141",
+     "name": "Nick Richards",
+     "team": "MIA",
+     "ours": 3.2,
+     "sleeper": 0.7
+    },
+    {
+     "id": "1029",
+     "name": "Tim Hardaway Jr.",
+     "team": "MIA",
+     "ours": 3.1,
+     "sleeper": 2.8
+    },
+    {
+     "id": "4927",
+     "name": "Tobe Awaka",
+     "team": "CHI",
+     "ours": 2.9,
+     "sleeper": 0.7
+    },
+    {
+     "id": "2767",
+     "name": "Keshad Johnson",
+     "team": "MIA",
+     "ours": 2.7,
+     "sleeper": 0.7
+    }
+   ]
+  },
+  "1393723982967996416": {
+   "home": "HOU",
+   "away": "NYK",
+   "tip": "2026-12-15T01:30:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "1613",
+     "name": "Karl-Anthony Towns",
+     "team": "NYK",
+     "ours": 30.5,
+     "sleeper": 26.8
+    },
+    {
+     "id": "2308",
+     "name": "Alperen \u015eeng\u00fcn",
+     "team": "HOU",
+     "ours": 23.9,
+     "sleeper": 26.6
+    },
+    {
+     "id": "1967",
+     "name": "Jalen Brunson",
+     "team": "NYK",
+     "ours": 21.6,
+     "sleeper": 22.5
+    },
+    {
+     "id": "1831",
+     "name": "OG Anunoby",
+     "team": "NYK",
+     "ours": 18.8,
+     "sleeper": 18.3
+    },
+    {
+     "id": "1433",
+     "name": "Kevin Durant",
+     "team": "HOU",
+     "ours": 18.2,
+     "sleeper": 21.0
+    },
+    {
+     "id": "2574",
+     "name": "Amen Thompson",
+     "team": "HOU",
+     "ours": 17.9,
+     "sleeper": 20.5
+    },
+    {
+     "id": "1803",
+     "name": "Josh Hart",
+     "team": "NYK",
+     "ours": 17.6,
+     "sleeper": 16.1
+    },
+    {
+     "id": "2445",
+     "name": "Jabari Smith Jr.",
+     "team": "HOU",
+     "ours": 15.1,
+     "sleeper": 16.7
+    },
+    {
+     "id": "1975",
+     "name": "Mikal Bridges",
+     "team": "NYK",
+     "ours": 14.7,
+     "sleeper": 12.9
+    },
+    {
+     "id": "1717",
+     "name": "Fred VanVleet",
+     "team": "HOU",
+     "ours": 14.0,
+     "sleeper": 16.5
+    },
+    {
+     "id": "2447",
+     "name": "Tari Eason",
+     "team": "HOU",
+     "ours": 11.7,
+     "sleeper": 12.5
+    },
+    {
+     "id": "1899",
+     "name": "Landry Shamet",
+     "team": "NYK",
+     "ours": 10.2,
+     "sleeper": 11.1
+    },
+    {
+     "id": "2719",
+     "name": "Reed Sheppard",
+     "team": "HOU",
+     "ours": 8.7,
+     "sleeper": 12.1
+    },
+    {
+     "id": "1546",
+     "name": "Marcus Smart",
+     "team": "HOU",
+     "ours": 8.4,
+     "sleeper": 9.5
+    },
+    {
+     "id": "1432",
+     "name": "Steven Adams",
+     "team": "HOU",
+     "ours": 6.7,
+     "sleeper": 9.5
+    },
+    {
+     "id": "2742",
+     "name": "Tyler Kolek",
+     "team": "NYK",
+     "ours": 6.4,
+     "sleeper": 5.1
+    },
+    {
+     "id": "2122",
+     "name": "James Wiseman",
+     "team": "NYK",
+     "ours": 4.7,
+     "sleeper": 5.4
+    },
+    {
+     "id": "4767",
+     "name": "Mohamed Diawara",
+     "team": "NYK",
+     "ours": 4.6,
+     "sleeper": 2.5
+    },
+    {
+     "id": "2322",
+     "name": "Jose Alvarado",
+     "team": "NYK",
+     "ours": 3.9,
+     "sleeper": 2.2
+    },
+    {
+     "id": "1541",
+     "name": "Clint Capela",
+     "team": "HOU",
+     "ours": 3.4,
+     "sleeper": 0.7
+    },
+    {
+     "id": "1871",
+     "name": "Bogdan Bogdanovi\u0107",
+     "team": "HOU",
+     "ours": 2.7,
+     "sleeper": 2.9
+    },
+    {
+     "id": "2732",
+     "name": "Pac\u00f4me Dadiet",
+     "team": "NYK",
+     "ours": 2.6,
+     "sleeper": 0.5
+    },
+    {
+     "id": "2632",
+     "name": "Oscar Tshiebwe",
+     "team": "HOU",
+     "ours": 2.4,
+     "sleeper": 0.6
+    },
+    {
+     "id": "2779",
+     "name": "Isaiah Crawford",
+     "team": "HOU",
+     "ours": 1.9,
+     "sleeper": 0.6
+    },
+    {
+     "id": "4904",
+     "name": "Bruce Thornton",
+     "team": "HOU",
+     "ours": 1.8,
+     "sleeper": 0.5
+    },
+    {
+     "id": "2193",
+     "name": "Jae'Sean Tate",
+     "team": "HOU",
+     "ours": 1.8,
+     "sleeper": 0.5
+    }
+   ]
+  },
+  "1393723983379038208": {
+   "home": "UTA",
+   "away": "MIN",
+   "tip": "2026-12-15T02:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "2135",
+     "name": "Jaden McDaniels",
+     "team": "MIN",
+     "ours": 23.5,
+     "sleeper": 21.7
+    },
+    {
+     "id": "2255",
+     "name": "Ayo Dosunmu",
+     "team": "MIN",
+     "ours": 21.2,
+     "sleeper": 19.5
+    },
+    {
+     "id": "1350",
+     "name": "Rudy Gobert",
+     "team": "MIN",
+     "ours": 21.1,
+     "sleeper": 20.1
+    },
+    {
+     "id": "2306",
+     "name": "Jonathan Kuminga",
+     "team": "MIN",
+     "ours": 20.6,
+     "sleeper": 18.9
+    },
+    {
+     "id": "2303",
+     "name": "Bones Hyland",
+     "team": "MIN",
+     "ours": 19.8,
+     "sleeper": 21.5
+    },
+    {
+     "id": "1583",
+     "name": "Jusuf Nurki\u0107",
+     "team": "UTA",
+     "ours": 18.6,
+     "sleeper": 21.6
+    },
+    {
+     "id": "2580",
+     "name": "Keyonte George",
+     "team": "UTA",
+     "ours": 18.6,
+     "sleeper": 20.8
+    },
+    {
+     "id": "1752",
+     "name": "Lauri Markkanen",
+     "team": "UTA",
+     "ours": 18.1,
+     "sleeper": 12.8
+    },
+    {
+     "id": "4882",
+     "name": "Darryn Peterson",
+     "team": "UTA",
+     "ours": 16.4,
+     "sleeper": 17.7
+    },
+    {
+     "id": "4758",
+     "name": "Ace Bailey",
+     "team": "UTA",
+     "ours": 15.1,
+     "sleeper": 18.5
+    },
+    {
+     "id": "4747",
+     "name": "Joan Beringer",
+     "team": "MIN",
+     "ours": 14.4,
+     "sleeper": 12.6
+    },
+    {
+     "id": "1640",
+     "name": "Trey Lyles",
+     "team": "MIN",
+     "ours": 13.5,
+     "sleeper": 10.3
+    },
+    {
+     "id": "2581",
+     "name": "Brice Sensabaugh",
+     "team": "UTA",
+     "ours": 13.1,
+     "sleeper": 8.1
+    },
+    {
+     "id": "2053",
+     "name": "Jaxson Hayes",
+     "team": "UTA",
+     "ours": 12.1,
+     "sleeper": 12.6
+    },
+    {
+     "id": "2716",
+     "name": "Terrence Shannon Jr.",
+     "team": "MIN",
+     "ours": 11.7,
+     "sleeper": 16.2
+    },
+    {
+     "id": "1907",
+     "name": "Svi Mykhailiuk",
+     "team": "UTA",
+     "ours": 7.4,
+     "sleeper": 10.0
+    },
+    {
+     "id": "2724",
+     "name": "Isaiah Collier",
+     "team": "UTA",
+     "ours": 7.1,
+     "sleeper": 0.6
+    },
+    {
+     "id": "1994",
+     "name": "Mo Bamba",
+     "team": "UTA",
+     "ours": 6.1,
+     "sleeper": 0.7
+    },
+    {
+     "id": "2766",
+     "name": "Kyle Filipowski",
+     "team": "UTA",
+     "ours": 5.6,
+     "sleeper": 8.1
+    },
+    {
+     "id": "1920",
+     "name": "Josh Okogie",
+     "team": "UTA",
+     "ours": 5.3,
+     "sleeper": 4.3
+    },
+    {
+     "id": "2278",
+     "name": "Cam Thomas",
+     "team": "UTA",
+     "ours": 4.8,
+     "sleeper": 7.8
+    },
+    {
+     "id": "2725",
+     "name": "Cody Williams",
+     "team": "MIN",
+     "ours": 3.9,
+     "sleeper": 6.2
+    },
+    {
+     "id": "4900",
+     "name": "Isaiah Evans",
+     "team": "MIN",
+     "ours": 2.4,
+     "sleeper": 2.5
+    }
+   ]
+  },
+  "1393723984926736384": {
+   "home": "PHX",
+   "away": "ATL",
+   "tip": "2026-12-15T02:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "1648",
+     "name": "Devin Booker",
+     "team": "PHX",
+     "ours": 23.3,
+     "sleeper": 22.5
+    },
+    {
+     "id": "2449",
+     "name": "Dyson Daniels",
+     "team": "ATL",
+     "ours": 22.2,
+     "sleeper": 25.4
+    },
+    {
+     "id": "1913",
+     "name": "Miles Bridges",
+     "team": "PHX",
+     "ours": 19.3,
+     "sleeper": 21.1
+    },
+    {
+     "id": "2136",
+     "name": "Onyeka Okongwu",
+     "team": "ATL",
+     "ours": 19.1,
+     "sleeper": 21.5
+    },
+    {
+     "id": "2055",
+     "name": "Nickeil Alexander-Walker",
+     "team": "ATL",
+     "ours": 18.4,
+     "sleeper": 20.6
+    },
+    {
+     "id": "1792",
+     "name": "Dillon Brooks",
+     "team": "PHX",
+     "ours": 17.3,
+     "sleeper": 15.2
+    },
+    {
+     "id": "1713",
+     "name": "Dejounte Murray",
+     "team": "PHX",
+     "ours": 17.0,
+     "sleeper": 19.1
+    },
+    {
+     "id": "2422",
+     "name": "Collin Gillespie",
+     "team": "PHX",
+     "ours": 15.4,
+     "sleeper": 15.6
+    },
+    {
+     "id": "4761",
+     "name": "Khaman Maluach",
+     "team": "PHX",
+     "ours": 14.2,
+     "sleeper": 12.2
+    },
+    {
+     "id": "2299",
+     "name": "Aaron Wiggins",
+     "team": "ATL",
+     "ours": 14.0,
+     "sleeper": 16.1
+    },
+    {
+     "id": "4876",
+     "name": "Kingston Flemings",
+     "team": "ATL",
+     "ours": 13.8,
+     "sleeper": 17.0
+    },
+    {
+     "id": "2341",
+     "name": "Jordan Goodwin",
+     "team": "PHX",
+     "ours": 12.8,
+     "sleeper": 11.3
+    },
+    {
+     "id": "2771",
+     "name": "Oso Ighodaro",
+     "team": "PHX",
+     "ours": 10.5,
+     "sleeper": 12.3
+    },
+    {
+     "id": "4875",
+     "name": "Zuby Ejiofor",
+     "team": "ATL",
+     "ours": 9.7,
+     "sleeper": 9.4
+    },
+    {
+     "id": "2317",
+     "name": "Jock Landale",
+     "team": "ATL",
+     "ours": 9.3,
+     "sleeper": 8.6
+    },
+    {
+     "id": "2266",
+     "name": "Corey Kispert",
+     "team": "ATL",
+     "ours": 9.1,
+     "sleeper": 10.9
+    },
+    {
+     "id": "2710",
+     "name": "Ryan Dunn",
+     "team": "PHX",
+     "ours": 8.7,
+     "sleeper": 7.1
+    },
+    {
+     "id": "2095",
+     "name": "Luguentz Dort",
+     "team": "ATL",
+     "ours": 8.4,
+     "sleeper": 9.0
+    },
+    {
+     "id": "2860",
+     "name": "RayJ Dennis",
+     "team": "ATL",
+     "ours": 3.1,
+     "sleeper": 2.1
+    },
+    {
+     "id": "1728",
+     "name": "Dorian Finney-Smith",
+     "team": "ATL",
+     "ours": 1.8,
+     "sleeper": 1.6
+    }
+   ]
+  },
+  "1393723985522327552": {
+   "home": "LAL",
+   "away": "NOP",
+   "tip": "2026-12-15T03:00:00Z",
+   "made_at": "2026-12-14T04:48:32Z",
+   "weights": {
+    "pts": 0.5,
+    "reb": 1.0,
+    "ast": 1.0,
+    "stl": 2.0,
+    "blk": 2.0,
+    "to": -1.0,
+    "tpm": 0.5,
+    "dd": 1.0,
+    "td": 2.0,
+    "bonus_pt_40p": 2.0,
+    "bonus_pt_50p": 2.0
+   },
+   "players": [
+    {
+     "id": "2441",
+     "name": "Walker Kessler",
+     "team": "LAL",
+     "ours": 26.3,
+     "sleeper": 28.4
+    },
+    {
+     "id": "2316",
+     "name": "Austin Reaves",
+     "team": "LAL",
+     "ours": 25.3,
+     "sleeper": 24.8
+    },
+    {
+     "id": "2054",
+     "name": "Zion Williamson",
+     "team": "NOP",
+     "ours": 21.1,
+     "sleeper": 19.3
+    },
+    {
+     "id": "1988",
+     "name": "Michael Porter Jr.",
+     "team": "NOP",
+     "ours": 18.7,
+     "sleeper": 20.9
+    },
+    {
+     "id": "2258",
+     "name": "Quentin Grimes",
+     "team": "LAL",
+     "ours": 16.6,
+     "sleeper": 17.6
+    },
+    {
+     "id": "4750",
+     "name": "Jeremiah Fears",
+     "team": "NOP",
+     "ours": 16.3,
+     "sleeper": 17.9
+    },
+    {
+     "id": "2017",
+     "name": "Matisse Thybulle",
+     "team": "LAL",
+     "ours": 15.5,
+     "sleeper": 16.0
+    },
+    {
+     "id": "2444",
+     "name": "Jake LaRavia",
+     "team": "LAL",
+     "ours": 15.0,
+     "sleeper": 14.7
+    },
+    {
+     "id": "4751",
+     "name": "Derik Queen",
+     "team": "NOP",
+     "ours": 15.0,
+     "sleeper": 14.6
+    },
+    {
+     "id": "2309",
+     "name": "Jalen Green",
+     "team": "NOP",
+     "ours": 13.9,
+     "sleeper": 12.4
+    },
+    {
+     "id": "2296",
+     "name": "Sandro Mamukelashvili",
+     "team": "LAL",
+     "ours": 12.8,
+     "sleeper": 10.0
+    },
+    {
+     "id": "2131",
+     "name": "Saddiq Bey",
+     "team": "NOP",
+     "ours": 12.0,
+     "sleeper": 16.6
+    },
+    {
+     "id": "1892",
+     "name": "Collin Sexton",
+     "team": "LAL",
+     "ours": 11.8,
+     "sleeper": 16.4
+    },
+    {
+     "id": "2280",
+     "name": "Ziaire Williams",
+     "team": "LAL",
+     "ours": 11.8,
+     "sleeper": 13.8
+    },
+    {
+     "id": "2720",
+     "name": "Yves Missi",
+     "team": "NOP",
+     "ours": 11.1,
+     "sleeper": 13.2
+    },
+    {
+     "id": "2286",
+     "name": "Herbert Jones",
+     "team": "NOP",
+     "ours": 8.8,
+     "sleeper": 10.0
+    },
+    {
+     "id": "1987",
+     "name": "Jarred Vanderbilt",
+     "team": "LAL",
+     "ours": 7.2,
+     "sleeper": 8.8
+    },
+    {
+     "id": "2464",
+     "name": "Bryce McGowens",
+     "team": "NOP",
+     "ours": 7.0,
+     "sleeper": 2.1
+    },
+    {
+     "id": "1328",
+     "name": "DeAndre Jordan",
+     "team": "NOP",
+     "ours": 6.0,
+     "sleeper": 0.6
+    },
+    {
+     "id": "2325",
+     "name": "Trendon Watford",
+     "team": "NOP",
+     "ours": 6.0,
+     "sleeper": 7.3
+    },
+    {
+     "id": "4906",
+     "name": "Jaron Pierre Jr.",
+     "team": "NOP",
+     "ours": 5.8,
+     "sleeper": 0.5
+    },
+    {
+     "id": "4781",
+     "name": "Adou Thiero",
+     "team": "LAL",
+     "ours": 4.8,
+     "sleeper": 3.3
+    },
+    {
+     "id": "2074",
+     "name": "Terance Mann",
+     "team": "NOP",
+     "ours": 2.4,
+     "sleeper": 1.7
+    },
+    {
+     "id": "2738",
+     "name": "AJ Johnson",
+     "team": "NOP",
+     "ours": 1.6,
+     "sleeper": 0.5
+    }
+   ]
+  }
+ }
+}

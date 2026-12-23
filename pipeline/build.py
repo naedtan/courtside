@@ -5,20 +5,23 @@ import os
 import shutil
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = ROOT / "model"
 OUT = Path(os.environ.get("OUT_DIR", ROOT / "web" / "public" / "data"))
+RECORD = Path(os.environ.get("RECORD_DIR", ROOT / "record"))
 sys.path.insert(0, str(MODEL))
+sys.path.insert(0, str(ROOT))
 
 import pandas as pd  # noqa: E402
 import requests  # noqa: E402
 
 import fetch  # noqa: E402
 from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
+from pipeline import record  # noqa: E402
 from project import SlateProjector, sleeper_positions  # noqa: E402
 from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
 
@@ -27,6 +30,7 @@ SEASON = int(os.environ.get("SEASON", "2026"))
 DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "8"))
 SUPPORTED = set(STAT_COLS) - {"min"}
 RECENT = 10
+RECORD_DAYS = 2
 
 
 def log(msg: str) -> None:
@@ -200,7 +204,7 @@ def main() -> None:
     log(f"Scoring: {score['name']}")
 
     days = slate_days(load_schedule(SEASON), today)
-    written = []
+    written, slates = [], []
     games = load_games((SEASON - 1, SEASON))
     pending = [d for d in days if not all(g["status"] == "complete" for g in d["games"])]
     projector = SlateProjector(pending[0]["date"], score["weights"], SEASON, games) if pending else None
@@ -212,7 +216,9 @@ def main() -> None:
             continue
         t = time.time()
         rows = projector.rows(day["date"])
-        write(f"slate-{day['date']}.json", {"date": day["date"], "games": day["games"], "rows": rows})
+        slate = {"date": day["date"], "games": day["games"], "rows": rows}
+        write(f"slate-{day['date']}.json", slate)
+        slates.append(slate)
         day["rows"] = len(rows)
         written.append(day["date"])
         log(f"{day['date']}: {len(rows)} players projected in {time.time() - t:.0f}s")
@@ -223,7 +229,14 @@ def main() -> None:
         if pid in history:
             history[pid].update(status)
     write_players(history)
-    write("weeks.json", weeks(sched, today))
+    week_games = weeks(sched, today)
+    write("weeks.json", week_games)
+
+    tips = record.tip_times(week_games)
+    made_at = datetime.now(timezone.utc)
+    saved = sum(record.save_projections(RECORD, slate, tips, score["weights"], made_at) for slate in slates[:RECORD_DAYS])
+    summary = record.publish(RECORD, OUT, games, score["name"])
+    log(f"Track record: saved {saved} upcoming games, scored {len(summary['nights'])} nights")
     write("meta.json", {
         "generated_at": time.time(),
         "today": today,
