@@ -10,7 +10,7 @@ export default function Header({ meta, days, hasWeek, date, onDate, tab, onTab, 
           Courtside
         </a>
         <nav aria-label="View" className="flex gap-1 border-r border-rule pr-4">
-          {[['home', 'Home'], ['projections', 'Projections'], ['matchup', 'Matchup']].map(([id, label]) => (
+          {[['home', 'Home'], ['projections', 'Projections'], ['matchup', 'Matchup'], ['record', 'Track record']].map(([id, label]) => (
             <button key={id} onClick={() => onTab(id)} aria-current={tab === id ? 'page' : undefined}
               className={`rounded px-2.5 py-1 text-sm ${tab === id ? 'font-semibold text-ink underline decoration-leather decoration-2 underline-offset-[6px]' : 'text-muted hover:text-ink'}`}>
               {label}

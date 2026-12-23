@@ -46,6 +46,10 @@ export const usePlayers = (ids, version) => useQueries({
 
 export const useWeeks = (version, enabled = true) => useQuery(dataQuery('weeks.json', version, enabled))
 
+export const useRecord = (version) => useQuery(dataQuery('record.json', version))
+
+export const useRecordNight = (date, version) => useQuery(dataQuery(`record/${date}.json`, version, !!date))
+
 export const startRefresh = (key) => getJSON('/api/refresh', { method: 'POST', headers: { 'x-refresh-key': key } })
 export const refreshStatus = (key) => getJSON('/api/refresh', { cache: 'no-store', headers: { 'x-refresh-key': key } })
 
