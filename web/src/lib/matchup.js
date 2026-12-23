@@ -17,7 +17,7 @@ export const gameSd = (fp) => 0.13 * fp + 4.3
 
 const NO_LIVE = { status: new Map(), box: new Map() }
 
-export function playerWeek({ pid, week, history, slates, base, weights, counted, lockIn, starter = true, live = NO_LIVE }) {
+export function playerWeek({ pid, week, history, slates, base, weights, counted, lockIn, starter = true, live = NO_LIVE, marks = new Set() }) {
   const team = history?.team
   const games = (team ? week.teams[team] || [] : []).map((g) => ({ ...g, status: live.status.get(`${g.date}|${team}`) ?? g.status }))
   const played = new Map((history?.games || []).map((g) => [g.date, g]))
@@ -74,7 +74,13 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
   const first = ahead[0]
   const variance = first.sd * first.sd
   if (latest != null && !first.live) {
-    return { cells, value: Math.max(latest, cont), variance: latest >= cont ? 0 : variance, sofar: latest }
+    const last = done.at(-1)
+    const mark = last.actual != null ? `${pid}|${last.date}` : null
+    if (mark && marks.has(mark)) {
+      last.locked = true
+      return { cells, value: latest, variance: 0, sofar: latest, locked: true, mark }
+    }
+    return { cells, value: Math.max(latest, cont), variance: latest >= cont ? 0 : variance, sofar: latest, mark }
   }
   return { cells, value: cont, variance, sofar: null }
 }
@@ -133,11 +139,11 @@ export function bestLineup(slots, players) {
   return picked
 }
 
-export function buildTeam(t, { week, slates, base, weights, lockIn, histories, live }) {
+export function buildTeam(t, { week, slates, base, weights, lockIn, histories, live, marks }) {
   const slateInjury = new Map(Object.values(slates).flatMap((s) => s.rows).filter((r) => r.injury_status).map((r) => [r.player_id, r.injury_status]))
   const row = (pid, slot) => {
     const h = histories[pid]
-    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn, starter: slot !== 'BN' && slot !== 'IR', live })
+    const w = playerWeek({ pid, week, history: h, slates, base, weights, counted: t.points[pid], lockIn, starter: slot !== 'BN' && slot !== 'IR', live, marks })
     const injury = h?.injury
       || slateInjury.get(pid)
       || (w.cells.some((c) => c?.out) ? 'Out' : null)

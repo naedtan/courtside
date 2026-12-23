@@ -3,7 +3,9 @@ import { sleeper } from './sleeper'
 
 const KEY = 'courtside.league'
 
-export const SCORABLE = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td', 'bonus_pt_40p', 'bonus_pt_50p']
+export const SCORABLE = ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td', 'tf', 'ff', 'bonus_pt_40p', 'bonus_pt_50p']
+
+export const leagueWeights = (s = {}) => Object.fromEntries(SCORABLE.filter((k) => s[k]).map((k) => [k, Number(s[k])]))
 
 export async function findLeagues(username, season) {
   const user = await sleeper(`/user/${encodeURIComponent(username.trim())}`)
@@ -18,7 +20,7 @@ export async function findLeagues(username, season) {
         id: l.league_id,
         name: l.name,
         teams: l.total_rosters,
-        weights: Object.fromEntries(SCORABLE.filter((k) => s[k]).map((k) => [k, Number(s[k])])),
+        weights: leagueWeights(s),
         ignored: Object.keys(s).filter((k) => !SCORABLE.includes(k) && s[k]),
       }
     }),
@@ -39,7 +41,7 @@ export function useLeague() {
 
 export function gamePoints(g, w) {
   let total = 0
-  for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td']) total += (w[k] || 0) * (g[k] || 0)
+  for (const k of ['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm', 'dd', 'td', 'tf', 'ff']) total += (w[k] || 0) * (g[k] || 0)
   if (g.pts >= 40) total += w.bonus_pt_40p || 0
   if (g.pts >= 50) total += w.bonus_pt_50p || 0
   return Math.round(total * 10) / 10
