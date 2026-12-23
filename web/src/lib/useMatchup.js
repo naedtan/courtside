@@ -19,12 +19,14 @@ function useMarks() {
   return [marks, toggle]
 }
 
-export function useMatchup({ meta, week, league, base, lockIn: lockInChoice = null }) {
+export function useMatchup({ meta, week, league, base, lockIn: lockInChoice = null, followAllGames = false }) {
   const [marks, toggleMark] = useMarks()
   const sleeper = useSleeperMatchup(league?.id, league?.userId, week?.week, !!week?.dates.includes(usToday()))
   const rostered = [sleeper.data?.me, sleeper.data?.opp].flatMap((t) => t ? [...t.players, ...t.reserve] : [])
   const players = usePlayers([...new Set(rostered)].filter((pid) => pid && pid !== '0'), meta.generated_at)
-  const teams = new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))
+  const teams = followAllGames
+    ? Object.keys(week?.teams || {})
+    : new Set(Object.values(players.data || {}).map((h) => h?.team).filter(Boolean))
   const games = [...teams].flatMap((team) => (week?.teams[team] || []).map((g) => ({ ...g, team })))
   const live = useSleeperLive(meta.season, week?.week, games)
   useFollowLive(sleeper, live)
@@ -43,5 +45,5 @@ export function useMatchup({ meta, week, league, base, lockIn: lockInChoice = nu
   const ctx = { week, slates, base, weights: sleeper.data.weights, lockIn, histories: players.data, live: live.data, marks }
   const me = buildTeam(sleeper.data.me, ctx)
   const opp = sleeper.data.opp && buildTeam(sleeper.data.opp, ctx)
-  return { status: 'ready', lockIn, me, opp, toggleMark, chance: opp ? winChance(me.total, opp.total) : null }
+  return { status: 'ready', lockIn, me, opp, toggleMark, ctx, sleeper: sleeper.data, chance: opp ? winChance(me.total, opp.total) : null }
 }
