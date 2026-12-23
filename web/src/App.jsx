@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useMeta, usePlayer, useSlate, useSlates, useWeeks } from './lib/api'
 import MatchupView from './components/MatchupView'
 import Home from './components/Home'
+import TrackRecord from './components/TrackRecord'
 import { useRefresh } from './lib/useRefresh'
 import { useUrlParam } from './lib/useUrlParam'
 import { dayName } from './lib/format'
@@ -19,7 +20,7 @@ export default function App() {
   const [dateParam, setDateParam] = useUrlParam('date')
   const [playerId, setPlayerId] = useUrlParam('player')
   const [tab, setTab] = useUrlParam('tab')
-  const view = tab === 'matchup' || tab === 'projections' ? tab : dateParam ? 'projections' : 'home'
+  const view = ['matchup', 'projections', 'record'].includes(tab) ? tab : dateParam ? 'projections' : 'home'
   const [scoringOpen, setScoringOpen] = useState(false)
   const [refresh, refreshActions] = useRefresh(m?.generated_at)
 
@@ -30,7 +31,7 @@ export default function App() {
   const slate = useSlate(isWeek ? null : date, m?.generated_at)
   const weekSlates = useSlates(isWeek || playerId ? thisWeek : [], m?.generated_at)
   const player = usePlayer(playerId, m?.generated_at)
-  const weeks = useWeeks(m?.generated_at, view !== 'projections')
+  const weeks = useWeeks(m?.generated_at, view === 'home' || view === 'matchup')
   const [league, setLeague] = useLeague()
   const base = m?.scoring.weights
   const weights = league?.weights || base
@@ -49,7 +50,7 @@ export default function App() {
 
   useEffect(() => {
     document.title = view === 'projections' && date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} projections | Courtside`
-      : view === 'matchup' ? 'Matchup | Courtside' : 'Courtside'
+      : view === 'matchup' ? 'Matchup | Courtside' : view === 'record' ? 'Track record | Courtside' : 'Courtside'
   }, [view, date, m, isWeek])
 
   const open = (next, d = null) => { setTab(next); setDateParam(d); setPlayerId(null) }
@@ -80,6 +81,8 @@ export default function App() {
             onPickLeague={() => setScoringOpen(true)} onOpen={open} onPlayer={setPlayerId} />
         ) : view === 'matchup' ? (
           <MatchupView meta={m} weeks={weeks.data} league={league} base={base} onPickLeague={() => setScoringOpen(true)} />
+        ) : view === 'record' ? (
+          <TrackRecord meta={m} onPlayer={setPlayerId} />
         ) : !date ? (
           <Notice title="No games in the next few days">Projections appear here once the schedule has games.</Notice>
         ) : loadError ? (
