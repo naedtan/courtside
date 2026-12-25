@@ -43,7 +43,18 @@ def test_tipoffs_falls_back_to_the_usual_hour():
 ])
 def test_update_reason(age_min, live, date, expected):
     published = {"date": date, "teams": {"BOS": {"1": [None, True]}}}
-    assert watch.update_reason(NOW, TODAY, NOW - timedelta(minutes=age_min), published, live, {"BOS"}) == expected
+    assert watch.update_reason(NOW, TODAY, NOW - timedelta(minutes=age_min), published, live, {}, {"BOS"}) == expected
+
+
+def test_update_reason_when_starters_are_posted_or_changed():
+    published = {"date": TODAY, "teams": {}, "starters": {"BOS": [1, 2, 3, 4, 5]}}
+
+    def reason(starters):
+        return watch.update_reason(NOW, TODAY, NOW, published, {}, starters, {"BOS", "NYK"})
+
+    assert reason({"BOS": [1, 2, 3, 4, 5], "LAL": [6, 7, 8, 9, 10]}) is None
+    assert reason({"BOS": [1, 2, 3, 4, 6]}) == "starting lineups posted for BOS"
+    assert reason({"BOS": [1, 2, 3, 4, 5], "NYK": [6, 7, 8, 9, 10]}) == "starting lineups posted for NYK"
 
 
 @pytest.mark.parametrize("status, conclusion, age_min, expected", [
@@ -70,7 +81,7 @@ class Clock(datetime):
 def world(monkeypatch):
     Clock.current = NOW
     state = {"dispatched": [], "live": [projection("1", "BOS"), projection("2", "NYK")], "running": [], "down": False,
-             "tip": "2026-12-24T02:00:00Z", "built": NOW - timedelta(minutes=20), "published": None}
+             "tip": "2026-12-24T02:00:00Z", "built": NOW - timedelta(minutes=20), "published": None, "starters": {}, "published_starters": {}}
     state["published"] = availability(state["live"], TODAY)
 
     def sleep(seconds):
@@ -82,7 +93,7 @@ def world(monkeypatch):
         return {
             "weeks.json": [{"week": 10, "dates": [TODAY], "teams": {t: [{"date": TODAY, "time": state["tip"]}] for t in ("BOS", "NYK")}}],
             "meta.json": {"season": 2026, "generated_at": state["built"].timestamp()},
-            "news.json": {"date": TODAY, "teams": state["published"]},
+            "news.json": {"date": TODAY, "teams": state["published"], "starters": state["published_starters"]},
         }[name]
 
     class Response:
@@ -97,6 +108,7 @@ def world(monkeypatch):
             state["dispatched"].append((Clock.current, path.split("/")[0], kwargs["json"]))
             if path.startswith(watch.UPDATE_WORKFLOW):
                 state["built"], state["published"] = Clock.current, availability(state["live"], TODAY)
+                state["published_starters"] = state["starters"]
             return Response(None)
         if path.startswith(watch.WATCH_WORKFLOW):
             return Response({"workflow_runs": [{"id": i} for i in state["running"]]})
@@ -106,6 +118,7 @@ def world(monkeypatch):
     monkeypatch.setattr(watch.time, "sleep", sleep)
     monkeypatch.setattr(watch, "site", site)
     monkeypatch.setattr(watch, "github", github)
+    monkeypatch.setattr(watch, "posted_starters", lambda today: state["starters"])
     monkeypatch.setattr(watch.fetch, "get", lambda url: state["live"])
     monkeypatch.setenv("GITHUB_RUN_ID", "100")
     monkeypatch.delenv("PREVIOUS_RUN", raising=False)
@@ -121,6 +134,21 @@ def test_watch_updates_right_after_a_late_scratch(world):
     world["live"] = [projection("1", "BOS", "Out", None), projection("2", "NYK")]
     watch.watch()
     assert world["dispatched"][0][0] == NOW
+
+
+def test_watch_updates_once_when_starters_are_posted(world):
+    world["starters"] = {"BOS": [1, 2, 3, 4, 5]}
+    watch.watch()
+    assert [round((t - NOW).total_seconds() / 60) for t, *_ in world["dispatched"]] == [0, 60, 120]
+
+
+def test_watch_keeps_going_without_espn(world, monkeypatch):
+    def down(today):
+        raise requests.ConnectionError("down")
+
+    monkeypatch.setattr(watch, "posted_starters", down)
+    watch.watch()
+    assert len(world["dispatched"]) == 3
 
 
 def test_watch_waits_for_the_window_then_hands_over(world):

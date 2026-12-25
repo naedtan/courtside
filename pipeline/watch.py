@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "model"))
 import requests  # noqa: E402
 
 import fetch  # noqa: E402
+from lineups import newly_posted, posted_starters  # noqa: E402
 from news import availability, changed_players  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
@@ -39,12 +40,15 @@ def tipoffs(weeks: list[dict], today: str) -> dict[str, datetime]:
             for week in weeks for team, games in week["teams"].items() for g in games if g["date"] == today}
 
 
-def update_reason(now: datetime, today: str, generated_at: datetime, published: dict, live: dict, teams: set[str]) -> str | None:
+def update_reason(now: datetime, today: str, generated_at: datetime, published: dict, live: dict, starters: dict, teams: set[str]) -> str | None:
     if published["date"] != today:
         return "the published projections are from another day"
     changed = changed_players(published["teams"], live, teams)
     if changed:
         return f"availability changed for {len(changed)} players"
+    announced = newly_posted(published.get("starters", {}), starters, teams)
+    if announced:
+        return f"starting lineups posted for {', '.join(announced)}"
     if now - generated_at >= MAX_AGE:
         return "projections are over an hour old"
     return None
@@ -78,6 +82,14 @@ def already_watching() -> bool:
     return any(r["id"] < mine and str(r["id"]) != previous for r in runs)
 
 
+def todays_starters(today: str) -> dict:
+    try:
+        return posted_starters(today)
+    except requests.RequestException as e:
+        log(f"No starting lineups ({e})")
+        return {}
+
+
 def check(now: datetime, today: str, week: int, teams: set[str]) -> None:
     runs = github("GET", f"{UPDATE_WORKFLOW}/runs", params={"per_page": 1}).json()["workflow_runs"]
     if not can_start(now, runs[0] if runs else None):
@@ -85,7 +97,7 @@ def check(now: datetime, today: str, week: int, teams: set[str]) -> None:
     meta = site("meta.json")
     live = availability(fetch.get(f"{fetch.BASE}/projections/nba/{meta['season']}/{week}?season_type=regular"), today)
     generated_at = datetime.fromtimestamp(meta["generated_at"], timezone.utc)
-    reason = update_reason(now, today, generated_at, site("news.json"), live, teams)
+    reason = update_reason(now, today, generated_at, site("news.json"), live, todays_starters(today), teams)
     if reason:
         log(f"Updating: {reason}")
         github("POST", f"{UPDATE_WORKFLOW}/dispatches", json={"ref": "main"})
