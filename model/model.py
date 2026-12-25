@@ -41,20 +41,22 @@ def neutral_opponent(df, league_total):
 
 
 class Projector:
-    def __init__(self, blend=0.3, opp_swing=OPP_SWING):
+    def __init__(self, blend=0.3, opp_swing=OPP_SWING, starters_known=False):
         self.blend = blend
+        starters = ["started"] if starters_known else []
+        self.min_feats, self.direct_feats = MIN_FEATS + starters, DIRECT_FEATS + starters
         self.opp_swing = opp_swing
 
     def fit(self, df):
         tr = trainable(df)
         self.league_total = tr["opp_total"].mean()
-        self.m_min = lgb.LGBMRegressor(**PARAMS).fit(tr[MIN_FEATS], tr["min"])
-        tr = tr.assign(min_hat=self.m_min.predict(tr[MIN_FEATS]))
+        self.m_min = lgb.LGBMRegressor(**PARAMS).fit(tr[self.min_feats], tr["min"])
+        tr = tr.assign(min_hat=self.m_min.predict(tr[self.min_feats]))
         ok = tr[tr["min"] >= 3]
         self.m_rate = lgb.LGBMRegressor(**PARAMS).fit(ok[RATE_FEATS], ok["fp"] / ok["min"], sample_weight=ok["min"])
-        self.m_dir = lgb.LGBMRegressor(**PARAMS).fit(tr[DIRECT_FEATS], tr["fp"])
+        self.m_dir = lgb.LGBMRegressor(**PARAMS).fit(tr[self.direct_feats], tr["fp"])
         self.m_lin = make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler(),
-                                   RidgeCV(alphas=[1, 10, 100, 1000])).fit(tr[DIRECT_FEATS], tr["fp"])
+                                   RidgeCV(alphas=[1, 10, 100, 1000])).fit(tr[self.direct_feats], tr["fp"])
         return self
 
     def predict(self, df):
@@ -69,12 +71,12 @@ class Projector:
 
     def _predict(self, df):
         out = pd.DataFrame(index=df.index)
-        out["min_hat"] = np.clip(self.m_min.predict(df[MIN_FEATS]), 0, 48)
+        out["min_hat"] = np.clip(self.m_min.predict(df[self.min_feats]), 0, 48)
         x = df.assign(min_hat=out["min_hat"])
         out["rate_hat"] = np.clip(self.m_rate.predict(x[RATE_FEATS]), 0, None)
         out["fp_struct"] = out["min_hat"] * out["rate_hat"]
-        out["fp_direct"] = self.m_dir.predict(x[DIRECT_FEATS])
-        out["fp_linear"] = self.m_lin.predict(x[DIRECT_FEATS])
+        out["fp_direct"] = self.m_dir.predict(x[self.direct_feats])
+        out["fp_linear"] = self.m_lin.predict(x[self.direct_feats])
         trees = self.blend * out["fp_struct"] + (1 - self.blend) * out["fp_direct"]
         out["fp_hat"] = LINEAR_WEIGHT * out["fp_linear"] + (1 - LINEAR_WEIGHT) * trees
         return out
