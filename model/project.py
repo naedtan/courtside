@@ -1,5 +1,5 @@
 import argparse
-from functools import lru_cache
+from functools import cached_property, lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +8,7 @@ import requests
 
 from dataset import SLEEPER_COLS, STAT_COLS, load_games, load_schedule
 from features import add_features
+from lineups import name_key
 from model import Projector
 from scoring import EVENT_STATS, RATE_STATS, SLEEPER_DEFAULT, fantasy_points, from_sleeper_league
 
@@ -63,20 +64,38 @@ def slate_rows(date: str, season: int):
     return df
 
 
+def is_starter(slate: pd.DataFrame, starters: dict[str, list[str]]) -> pd.Series:
+    fives = {team: {name_key(n) for n in names} for team, names in starters.items()}
+    return pd.Series([int(name_key(name) in fives.get(team, ())) for name, team in zip(slate["name"], slate["team"])], index=slate.index)
+
+
 class SlateProjector:
     def __init__(self, first_date: str, weights: dict, season: int, games: pd.DataFrame | None = None):
         self.weights, self.season = weights, season
         games = load_games((season - 2, season - 1, season)) if games is None else games
         self.hist = games[games.date < pd.Timestamp(first_date)]
         feats = add_features(self.hist, weights)
+        self.feats = feats
         self.model = Projector().fit(feats)
         self.last_rates = feats.sort_values("date").groupby("player_id").tail(1).set_index("player_id")
 
-    def frame(self, date: str) -> pd.DataFrame:
+    @cached_property
+    def starters_model(self) -> Projector:
+        return Projector(starters_known=True).fit(self.feats)
+
+    def _predict(self, slate: pd.DataFrame) -> pd.DataFrame:
+        pred = self.model.predict(slate)
+        announced = slate.groupby("team")["started"].transform("sum") == 5
+        if announced.any():
+            pred.update(self.starters_model.predict(slate[announced]))
+        return pred
+
+    def frame(self, date: str, starters: dict[str, list[str]] | None = None) -> pd.DataFrame:
         today = slate_rows(date, self.season)
+        today["started"] = is_starter(today, starters or {})
         feats = add_features(pd.concat([self.hist, today], ignore_index=True), self.weights)
         slate = feats[feats.date == pd.Timestamp(date)].copy()
-        slate = pd.concat([slate, self.model.predict(slate)], axis=1)
+        slate = pd.concat([slate, self._predict(slate)], axis=1)
         slate["sleeper_fp"], slate["sleeper_min"] = slate["sl_fp"], slate["sl_min"]
         slate["out"] = slate.played == 0
         listed = slate.injury_status.notna() | (slate.min_ewm15.fillna(0) >= 12)
@@ -87,9 +106,9 @@ class SlateProjector:
                 *[f"sl_{k}" for k in SCORED_STATS], *[f"p_{k}" for k in EVENT_STATS]]
         return slate[cols].sort_values("fp_hat", ascending=False)
 
-    def rows(self, date: str) -> list[dict]:
+    def rows(self, date: str, starters: dict[str, list[str]] | None = None) -> list[dict]:
         out = []
-        for r in self.frame(date).itertuples():
+        for r in self.frame(date, starters).itertuples():
             if r.out:
                 out.append({"player_id": r.player_id, "name": r.name, "team": r.team, "opp": r.opp,
                             "game_id": r.game_id, "pos": r.pos, "positions": r.positions, "home": bool(r.home == 1), "out": True,

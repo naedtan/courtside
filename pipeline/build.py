@@ -19,6 +19,7 @@ import requests  # noqa: E402
 
 import fetch  # noqa: E402
 from dataset import STAT_COLS, load_games, load_schedule  # noqa: E402
+from lineups import posted_starters, starter_names, team_code  # noqa: E402
 from news import availability  # noqa: E402
 from project import SlateProjector, sleeper_positions  # noqa: E402
 from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
@@ -98,9 +99,6 @@ def slate_days(sched: pd.DataFrame, today: str) -> list[dict]:
     return days
 
 
-ESPN_TEAM = {"GS": "GSW", "NY": "NYK", "SA": "SAS", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS"}
-
-
 def tipoffs(dates: list[str]) -> dict:
     try:
         out = {}
@@ -114,7 +112,7 @@ def tipoffs(dates: list[str]) -> dict:
                 for c in ev["competitions"][0]["competitors"]:
                     if c.get("homeAway") == "home":
                         code = c["team"]["abbreviation"]
-                        out[(et, ESPN_TEAM.get(code, code))] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+                        out[(et, team_code(code))] = when.strftime("%Y-%m-%dT%H:%M:%SZ")
         log(f"Tip-off times for {len(out)} games")
         return out
     except (requests.RequestException, KeyError, IndexError, ValueError) as e:
@@ -145,6 +143,17 @@ def weeks(sched: list[dict], today: str, times_for=None) -> list[dict]:
         out.append({"week": w, "dates": [(start + pd.Timedelta(days=i)).strftime("%Y-%m-%d") for i in range(7)],
                     "teams": teams})
     return out
+
+
+def todays_starters(today: str) -> tuple[dict, dict]:
+    try:
+        starters = posted_starters(today)
+        names = starter_names(starters)
+    except (requests.RequestException, KeyError) as e:
+        log(f"No starting lineups ({e})")
+        return {}, {}
+    log(f"Starting lineups posted for {len(starters)} teams")
+    return starters, names
 
 
 def current_projections(sched: list[dict], today: str) -> list[dict]:
@@ -210,12 +219,13 @@ def main() -> None:
     projector = SlateProjector(pending[0]["date"], score["weights"], SEASON, games) if pending else None
     if projector:
         log(f"Model trained in {time.time() - started:.0f}s")
+    starters, names = todays_starters(today)
     for day in days:
         if all(g["status"] == "complete" for g in day["games"]):
             day["rows"] = 0
             continue
         t = time.time()
-        rows = projector.rows(day["date"])
+        rows = projector.rows(day["date"], names if day["date"] == today else None)
         write(f"slate-{day['date']}.json", {"date": day["date"], "games": day["games"], "rows": rows})
         day["rows"] = len(rows)
         written.append(day["date"])
@@ -229,7 +239,7 @@ def main() -> None:
             history[pid].update(status)
     write_players(history)
     write("weeks.json", weeks(sched, today))
-    write("news.json", {"date": today, "teams": availability(projections, today)})
+    write("news.json", {"date": today, "teams": availability(projections, today), "starters": starters})
     write("meta.json", {
         "generated_at": time.time(),
         "today": today,
