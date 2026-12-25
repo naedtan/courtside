@@ -24,6 +24,7 @@ from scoring import SLEEPER_DEFAULT, fantasy_points  # noqa: E402
 
 # Sleeper names a season by its starting year: 2026 is the 2026-27 season.
 SEASON = int(os.environ.get("SEASON", "2026"))
+TRAIN_SEASONS = (SEASON - 2, SEASON - 1, SEASON)
 DAYS_AHEAD = int(os.environ.get("DAYS_AHEAD", "8"))
 SUPPORTED = set(STAT_COLS) - {"min"}
 RECENT = 10
@@ -43,10 +44,10 @@ def raw_schedule() -> list[dict]:
 
 
 def refresh_data(today: str) -> None:
-    prev = fetch.DATA / str(SEASON - 1)
-    if not (prev / "schedule.json").exists():
-        log(f"Downloading season {SEASON - 1} (once)")
-        fetch.fetch_season(SEASON - 1, with_proj=False)
+    for past in TRAIN_SEASONS[:-1]:
+        if not (fetch.DATA / str(past) / "proj_w1.json").exists():
+            log(f"Downloading season {past} (once)")
+            fetch.fetch_season(past)
 
     out = fetch.DATA / str(SEASON)
     out.mkdir(parents=True, exist_ok=True)
@@ -201,7 +202,7 @@ def main() -> None:
 
     days = slate_days(load_schedule(SEASON), today)
     written = []
-    games = load_games((SEASON - 1, SEASON))
+    games = load_games(TRAIN_SEASONS)
     pending = [d for d in days if not all(g["status"] == "complete" for g in d["games"])]
     projector = SlateProjector(pending[0]["date"], score["weights"], SEASON, games) if pending else None
     if projector:

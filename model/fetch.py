@@ -21,7 +21,7 @@ def get(url):
             time.sleep(2)
 
 
-def fetch_season(season: int, with_proj: bool):
+def fetch_season(season: int):
     out = DATA / str(season)
     out.mkdir(parents=True, exist_ok=True)
     sched = get(f"{BASE}/schedule/nba/regular/{season}")
@@ -30,13 +30,11 @@ def fetch_season(season: int, with_proj: bool):
     for w in range(1, last_week + 1):
         stats = get(f"{BASE}/stats/nba/{season}/{w}?season_type=regular")
         (out / f"stats_w{w}.json").write_text(json.dumps(stats))
-        if with_proj:
-            proj = get(f"{BASE}/projections/nba/{season}/{w}?season_type=regular")
-            (out / f"proj_w{w}.json").write_text(json.dumps(proj))
+        proj = get(f"{BASE}/projections/nba/{season}/{w}?season_type=regular")
+        (out / f"proj_w{w}.json").write_text(json.dumps(proj))
         print(f"{season} week {w}: {len(stats)} stat rows")
 
 if __name__ == "__main__":
-    seasons = [int(s) for s in sys.argv[1:]] or [2025, 2026]
-    current = max(seasons)
+    seasons = [int(s) for s in sys.argv[1:]] or [2024, 2025, 2026]
     for s in seasons:
-        fetch_season(s, with_proj=(s == current))
+        fetch_season(s)
