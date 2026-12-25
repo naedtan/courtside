@@ -2,6 +2,7 @@ import { useState } from 'react'
 import PosTag from './PosTag'
 import Headshot from './Headshot'
 import { Notice } from './States'
+import WeekToggle from './WeekToggle'
 import { useMatchup } from '../lib/useMatchup'
 import { INJURY, one, tipTime, usToday } from '../lib/format'
 
@@ -32,14 +33,7 @@ export default function MatchupView({ meta, weeks, league, base, onPickLeague })
   return (
     <section aria-label="Matchup">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div role="radiogroup" aria-label="Week" className="flex gap-1">
-          {weeks.map((w, i) => (
-            <button key={w.week} role="radio" aria-checked={i === weekIdx} onClick={() => setWeekIdx(i)}
-              className={`rounded px-2.5 py-1 text-sm ${i === weekIdx ? 'bg-ink font-semibold text-chalk' : 'bg-paper text-muted hover:text-ink'}`}>
-              {i === 0 ? 'This week' : 'Next week'}
-            </button>
-          ))}
-        </div>
+        <WeekToggle weeks={weeks} index={weekIdx} onChange={setWeekIdx} />
         <label className="flex items-center gap-2 text-sm text-muted">
           <input type="checkbox" checked={lockIn} onChange={(e) => setMode(e.target.checked)} className="accent-lane" />
           Lock-In league (one game per player counts)

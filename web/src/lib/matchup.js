@@ -46,7 +46,7 @@ export function playerWeek({ pid, week, history, slates, base, weights, counted,
   }
 
   const done = cells.filter((c) => c && (c.actual != null || c.dnp))
-  const ahead = cells.filter((c) => c && c.proj != null)
+  const ahead = cells.filter((c) => c && c.proj != null && (starter || !c.live))
 
   if (!lockIn) {
     const value = done.reduce((s, c) => s + (c.actual || 0), 0) + ahead.reduce((s, c) => s + c.proj, 0)
@@ -176,7 +176,7 @@ function lockInTotal(slots, rows) {
   const picked = bestLineup(slots, players)
   rows.forEach((r, i) => {
     if (!picked.has(i) || r.locked) return
-    for (const c of r.cells) if (c?.proj != null) c.counts = true
+    for (const c of r.cells) if (c?.proj != null && !(r.slot === 'BN' && c.live)) c.counts = true
   })
   return rows.reduce((a, r, i) => picked.has(i) ? { value: a.value + r.value, variance: a.variance + r.variance } : a, { value: 0, variance: 0 })
 }

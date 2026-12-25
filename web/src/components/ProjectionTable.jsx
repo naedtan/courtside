@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import Headshot from './Headshot'
 import { PosTags } from './PosTag'
-import { INJURY, one, positionsOf } from '../lib/format'
+import Chips from './Chips'
+import SortHeader from './SortHeader'
+import { INJURY, POSITIONS, one, playsPosition, searchable } from '../lib/format'
 
 const STAT_COLS = [
   ['minutes', 'MIN'], ['pts', 'PTS'], ['reb', 'REB'], ['ast', 'AST'],
   ['tpm', '3PM'], ['stl', 'STL'], ['blk', 'BLK'], ['to', 'TO'],
 ]
-const POSITIONS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']]
-const norm = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const value = (r, key) => (key === 'minutes' || key === 'fpts' || key === 'sleeper_fpts' || key === 'games' ? r[key] : key === 'edge' ? r.fpts - (r.sleeper_fpts ?? r.fpts) : r.stats?.[key]) ?? -Infinity
 
 export default function ProjectionTable({ rows, games, week = false, selectedId, onSelect }) {
@@ -18,11 +18,11 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
   const [sort, setSort] = useState({ key: 'fpts', dir: -1 })
 
   const shown = useMemo(() => {
-    const q = norm(query.trim())
+    const q = searchable(query.trim())
     return rows
       .filter((r) => !game || r.game_id === game)
-      .filter((r) => !pos || positionsOf(r).some((p) => p.includes(pos)))
-      .filter((r) => !q || norm(`${r.name} ${r.team}`).includes(q))
+      .filter((r) => !pos || playsPosition(r, pos))
+      .filter((r) => !q || searchable(`${r.name} ${r.team}`).includes(q))
       .sort((a, b) => (a.out - b.out) || sort.dir * (value(a, sort.key) - value(b, sort.key)))
   }, [rows, game, pos, query, sort])
 
@@ -65,10 +65,10 @@ export default function ProjectionTable({ rows, games, week = false, selectedId,
             <tr className="border-b-2 border-ink text-left">
               <th className="w-8 py-2 pr-2 text-right font-semibold">#</th>
               <th className="py-2 pr-3 font-semibold">Player</th>
-              {week && <Th sort={sort} onSort={sortBy} k="games" align="text-center" className="w-16">Games</Th>}
-              <Th sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">{week ? 'Lock-In points' : 'Projected points'}</Th>
-              {STAT_COLS.map(([k, label]) => <Th key={k} sort={sort} onSort={sortBy} k={k} className="hidden lg:table-cell">{label}</Th>)}
-              {hasSleeper && <Th sort={sort} onSort={sortBy} k="edge" className="hidden md:table-cell">vs Sleeper</Th>}
+              {week && <SortHeader sort={sort} onSort={sortBy} k="games" align="text-center" className="w-16">Games</SortHeader>}
+              <SortHeader sort={sort} onSort={sortBy} k="fpts" className="min-w-[130px] sm:min-w-[260px]">{week ? 'Lock-In points' : 'Projected points'}</SortHeader>
+              {STAT_COLS.map(([k, label]) => <SortHeader key={k} sort={sort} onSort={sortBy} k={k} className="hidden lg:table-cell">{label}</SortHeader>)}
+              {hasSleeper && <SortHeader sort={sort} onSort={sortBy} k="edge" className="hidden md:table-cell">vs Sleeper</SortHeader>}
             </tr>
           </thead>
           <tbody>
@@ -142,33 +142,5 @@ function Row({ r, rank, week, max, hasSleeper, selected, onSelect }) {
         {edge == null ? '' : `${edge > 0 ? '+' : ''}${one(edge)}`}
       </td>}
     </tr>
-  )
-}
-
-function Chips({ label, options, value, onChange }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
-      {[[null, 'All'], ...options].map(([id, text]) => (
-        <button
-          key={id ?? 'all'}
-          role="radio"
-          aria-checked={value === id}
-          onClick={() => onChange(id)}
-          className={`shrink-0 rounded px-2.5 py-1 text-sm ${value === id ? 'bg-ink font-semibold text-chalk' : 'bg-paper text-muted hover:text-ink'}`}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function Th({ k, sort, onSort, children, align = 'text-right', className = '' }) {
-  return (
-    <th aria-sort={sort.key === k ? (sort.dir < 0 ? 'descending' : 'ascending') : undefined} className={`px-1.5 font-semibold ${className}`}>
-      <button onClick={() => onSort(k)} className={`w-full ${align} ${sort.key === k ? 'text-lane' : ''}`}>
-        {children}{sort.key === k ? (sort.dir < 0 ? ' ↓' : ' ↑') : ''}
-      </button>
-    </th>
   )
 }

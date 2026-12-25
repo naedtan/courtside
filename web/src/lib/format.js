@@ -38,3 +38,9 @@ export const POS_COLOR = {
 }
 
 export const positionsOf = (r) => (r.positions?.length ? r.positions : r.pos ? [r.pos] : [])
+
+export const POSITIONS = [['G', 'Guards'], ['F', 'Forwards'], ['C', 'Centers']]
+
+export const playsPosition = (r, pos) => positionsOf(r).some((p) => p.includes(pos))
+
+export const searchable = (s) => s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

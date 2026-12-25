@@ -6,6 +6,7 @@ import { leagueWeights } from './league'
 const API = 'https://api.sleeper.app'
 const MINUTE = 60_000
 const LIVE_MS = 2 * MINUTE
+const ROSTER_STALE_MS = 5 * MINUTE
 const UNTIMED_MS = 15 * MINUTE
 const MAX_WAIT_MS = 6 * 60 * MINUTE
 
@@ -20,7 +21,7 @@ export function useSleeperMatchup(leagueId, userId, week, current = false) {
   const setup = useQuery({
     queryKey: ['sleeper-league', leagueId],
     enabled,
-    staleTime: 30 * MINUTE,
+    staleTime: ROSTER_STALE_MS,
     queryFn: async () => {
       const [league, rosters, users] = await Promise.all([
         sleeper(`/league/${leagueId}`), sleeper(`/league/${leagueId}/rosters`), sleeper(`/league/${leagueId}/users`),
@@ -66,6 +67,10 @@ function matchupTeams({ league, rosters, users }, matchups, userId, week) {
     // Sleeper's API doesn't name Lock-In mode; game_mode 1 is what Lock-In leagues report.
     lockIn: league.settings?.game_mode === 1,
     weights: leagueWeights(league.scoring_settings),
+    taken: new Set([
+      ...rosters.flatMap((r) => [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])]),
+      ...matchups.flatMap((m) => m.players || []),
+    ]),
     me: team(mine, myMatch),
     opp: oppMatch ? team(oppRoster, oppMatch) : null,
   }
