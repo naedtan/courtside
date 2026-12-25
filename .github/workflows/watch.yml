@@ -1,0 +1,32 @@
+name: Watch injury news
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      previous_run:
+        description: Run that is handing over
+        required: false
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Update projections when news breaks before tip-off
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN: ${{ inputs.previous_run }}
+          SITE_URL: https://nearcourtside.vercel.app
+        run: python pipeline/watch.py

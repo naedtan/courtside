@@ -14,7 +14,7 @@ export default function PlayerPanel({ id, projection: p, history: info, upcoming
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, id])
 
-  const name = p?.name || ''
+  const name = p?.name || info?.name || ''
   return (
     <aside
       ref={ref}

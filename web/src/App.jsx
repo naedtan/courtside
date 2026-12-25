@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMeta, usePlayer, useSlate, useSlates, useWeeks } from './lib/api'
 import MatchupView from './components/MatchupView'
+import FreeAgents from './components/FreeAgents'
 import Home from './components/Home'
 import { useRefresh } from './lib/useRefresh'
 import { useUrlParam } from './lib/useUrlParam'
@@ -13,14 +14,17 @@ import { gamePoints, rescore, useLeague } from './lib/league'
 import { Notice } from './components/States'
 import { weekDates, weekRows } from './lib/projections'
 
+const TITLES = { matchup: 'Matchup | Courtside', 'free-agents': 'Free agents | Courtside' }
+
 export default function App() {
   const meta = useMeta()
   const m = meta.data
   const [dateParam, setDateParam] = useUrlParam('date')
   const [playerId, setPlayerId] = useUrlParam('player')
   const [tab, setTab] = useUrlParam('tab')
-  const view = tab === 'matchup' || tab === 'projections' ? tab : dateParam ? 'projections' : 'home'
+  const view = ['matchup', 'projections', 'free-agents'].includes(tab) ? tab : dateParam ? 'projections' : 'home'
   const [scoringOpen, setScoringOpen] = useState(false)
+  const openScoring = useCallback(() => setScoringOpen(true), [])
   const [refresh, refreshActions] = useRefresh(m?.generated_at)
 
   const projectedDays = useMemo(() => (m?.days || []).filter((d) => d.projected), [m])
@@ -49,7 +53,7 @@ export default function App() {
 
   useEffect(() => {
     document.title = view === 'projections' && date && m ? `${isWeek ? "This week's" : `${dayName(date, m.today)}'s`} projections | Courtside`
-      : view === 'matchup' ? 'Matchup | Courtside' : 'Courtside'
+      : TITLES[view] || 'Courtside'
   }, [view, date, m, isWeek])
 
   const open = (next, d = null) => { setTab(next); setDateParam(d); setPlayerId(null) }
@@ -64,7 +68,7 @@ export default function App() {
         onDate={(d) => open('projections', d)}
         tab={view}
         onTab={(t) => open(t === 'home' ? null : t)}
-        onOpenScoring={() => setScoringOpen(true)}
+        onOpenScoring={openScoring}
         scoringName={league?.name || m?.scoring.name}
         refresh={refresh}
         onRefresh={refreshActions}
@@ -77,9 +81,12 @@ export default function App() {
           </Notice>
         ) : !m ? null : view === 'home' ? (
           <Home meta={m} weeks={weeks.data} league={league} base={base} score={score}
-            onPickLeague={() => setScoringOpen(true)} onOpen={open} onPlayer={setPlayerId} />
+            onPickLeague={openScoring} onOpen={open} onPlayer={setPlayerId} />
         ) : view === 'matchup' ? (
-          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} onPickLeague={() => setScoringOpen(true)} />
+          <MatchupView meta={m} weeks={weeks.data} league={league} base={base} onPickLeague={openScoring} />
+        ) : view === 'free-agents' ? (
+          <FreeAgents meta={m} weeks={weeks.data} league={league} base={base}
+            onPickLeague={openScoring} onPlayer={setPlayerId} />
         ) : !date ? (
           <Notice title="No games in the next few days">Projections appear here once the schedule has games.</Notice>
         ) : loadError ? (
