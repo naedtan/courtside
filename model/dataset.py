@@ -8,6 +8,7 @@ from scoring import RATE_STATS, EVENT_STATS
 
 DATA = Path(__file__).parent / "data"
 STAT_COLS = RATE_STATS + EVENT_STATS + ["min", "fga", "fta", "oreb"]
+SLEEPER_COLS = [f"sl_{c}" for c in STAT_COLS]
 
 
 def load_schedule(season):
@@ -54,7 +55,16 @@ def _load_rows(season, kind):
     return df
 
 
-def load_games(seasons=(2025, 2026)):
+def with_sleeper_projections(df, proj):
+    proj = proj[proj.proj_gp > 0]
+    cols = proj[["player_id", "game_id", *[c.removeprefix("sl_") for c in SLEEPER_COLS]]]
+    df = df.merge(cols.set_axis(["player_id", "game_id", *SLEEPER_COLS], axis=1), on=["player_id", "game_id"], how="left")
+    covered = df["game_id"].isin(proj["game_id"])
+    df["expected"] = df["sl_min"].notna().astype(int).where(covered, df["played"])
+    return df
+
+
+def load_games(seasons=(2024, 2025, 2026)):
     frames = []
     for season in seasons:
         g = _load_rows(season, "stats")
@@ -69,6 +79,7 @@ def load_games(seasons=(2025, 2026)):
     df = pd.concat(frames, ignore_index=True)
     df[STAT_COLS] = df[STAT_COLS].astype(float).fillna(0.0)
     df["played"] = (df["min"] > 0).astype(int)
+    df = with_sleeper_projections(df, pd.concat([load_sleeper_projections(s) for s in seasons]))
     return df.sort_values(["date", "game_id", "player_id"]).reset_index(drop=True)
 
 
