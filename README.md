@@ -24,7 +24,7 @@ web/api/refresh.js             Vercel function behind the Refresh button: starts
 
 1. Every 3 hours, on every merge to `main`, or when you press **Refresh** (or **Run workflow** on the Action), the Action downloads the current week from Sleeper (older weeks are cached), trains the model once and projects each upcoming day.
 2. It builds the site with that data and deploys it to Vercel production with the Vercel CLI. The data is never committed to git, and Vercel's own deploys from `main` are turned off in `web/vercel.json` so a deploy without data can't replace it.
-3. GitHub often starts scheduled runs hours late or skips them, so on game days a second Action, **Watch injury news**, waits for the first game. From 3 hours before the first tip-off until the last one, it checks Sleeper every 5 minutes. It starts an update when a player who hasn't tipped off yet changes injury status or is newly expected to play or sit, and at least once an hour. It keeps a GitHub runner busy while it waits, which is free only while the repo is public.
+3. GitHub often starts scheduled runs hours late or skips them, so on game days a second Action, **Watch injury news**, waits for the first game. From 3 hours before the first tip-off until the last one, it checks Sleeper every 5 minutes. It starts an update when a player who hasn't tipped off yet changes injury status or is newly expected to play or sit, and at least once an hour. It keeps a GitHub runner busy while it waits, which is free only while the repo is public. If you change the site’s address in Vercel, change `SITE_URL` in `watch.yml` too.
 4. The site notices the new data and reloads it. Every PR still gets a Vercel preview; previews read their data from production.
 
 ## Setup (once)

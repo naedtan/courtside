@@ -28,5 +28,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           PREVIOUS_RUN: ${{ inputs.previous_run }}
-          SITE_URL: https://courtside-tawny.vercel.app
+          SITE_URL: https://nearcourtside.vercel.app
         run: python pipeline/watch.py
