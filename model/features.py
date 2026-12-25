@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 
+from dataset import SLEEPER_COLS
 from scoring import RATE_STATS, EVENT_STATS, SLEEPER_DEFAULT, fantasy_points
 
 PRIOR_MIN = 250.0
@@ -54,9 +55,10 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
     wmin = _ewm_sum_prev(mins_p, RATE_HALFLIFE, pid)
     for k in RATE_STATS + ["fga", "fta"]:
         prior_rate = pos.map(lg[k].sum() / lg["min"].sum())
-        last = (df[played & (df.season == df.season.min())].groupby("player_id")[[k, "min"]].sum())
+        last = df[played].groupby(["player_id", "season"])[[k, "min"]].sum()
         last_rate = (last[k] / last["min"]).where(last["min"] >= 300)
-        prior = df["player_id"].map(last_rate).where(df.season > df.season.min()).fillna(prior_rate)
+        previous_season = pd.MultiIndex.from_arrays([df["player_id"], df["season"] - 1])
+        prior = pd.Series(last_rate.reindex(previous_season).to_numpy(), index=df.index).fillna(prior_rate)
         wk = _ewm_sum_prev(df[k].where(played), RATE_HALFLIFE, pid)
         df[f"r_{k}"] = (wk + prior * PRIOR_MIN) / (wmin + PRIOR_MIN)
     df["r_fp"] = fantasy_points({k: df[f"r_{k}"] for k in RATE_STATS}, {k: weights.get(k, 0) for k in RATE_STATS})
@@ -72,6 +74,7 @@ def add_features(df: pd.DataFrame, weights=SLEEPER_DEFAULT) -> pd.DataFrame:
         df[f"fp_ewm{hl}"] = _ewm_prev(df["fp"].where(played), hl, pid)
     df["fpm_ewm10"] = _ewm_prev((df["fp"] / df["min"]).where(played & (df["min"] >= 5)), 10, pid)
 
+    df = _sleeper_context(df, weights)
     df = _team_context(df)
     return df
 
@@ -81,13 +84,25 @@ def game_outlook(df, opp_diff, opp_total):
     return {"exp_margin": margin, "blowout": margin.abs(), "pace_proxy": (df["team_total"] + opp_total) / 2}
 
 
+def _sleeper_context(df, weights):
+    pid, played = df["player_id"], df["played"] == 1
+    df["sl_fp"] = fantasy_points(df[SLEEPER_COLS].rename(columns=lambda c: c.removeprefix("sl_")), weights)
+    df["sl_fpm"] = df["sl_fp"] / df["sl_min"]
+    df["sl_min_diff"] = df["sl_min"] - df["min_ewm5"]
+    df["sl_min_x_rate"] = df["sl_min"] * df["r_fp"]
+    df["sl_team_min"] = df.groupby(["game_id", "team"])["sl_min"].transform("sum")
+    df["sl_miss_fp"] = _ewm_prev((df["fp"] - df["sl_fp"]).where(played), 15, pid)
+    df["sl_miss_min"] = _ewm_prev((df["min"] - df["sl_min"]).where(played), 8, pid)
+    return df
+
+
 def _team_context(df):
     df["exp_min"] = df["min_ewm5"].fillna(0) * (df["played_last"] > 0) + df["min_ewm15"].fillna(0) * (df["played_last"] == 0)
     rot = (df["min_ewm15"].fillna(0) >= 12) & (df["dnp_rate_10"].fillna(1) < 0.7)
-    df["_out_min"] = np.where(rot & (df.played == 0), df["min_ewm15"].fillna(0), 0.0)
-    df["_out_use"] = np.where(rot & (df.played == 0), (df["usage_rate"] * df["min_ewm15"]).fillna(0), 0.0)
-    df["_out_start"] = np.where(rot & (df.played == 0), df["start_ewm"].fillna(0), 0.0)
-    df["_on_min"] = np.where(df.played == 1, df["exp_min"], 0.0)
+    df["_out_min"] = np.where(rot & (df.expected == 0), df["min_ewm15"].fillna(0), 0.0)
+    df["_out_use"] = np.where(rot & (df.expected == 0), (df["usage_rate"] * df["min_ewm15"]).fillna(0), 0.0)
+    df["_out_start"] = np.where(rot & (df.expected == 0), df["start_ewm"].fillna(0), 0.0)
+    df["_on_min"] = np.where(df.expected == 1, df["exp_min"], 0.0)
     g = df.groupby(["game_id", "team"])
     df["team_out_min"] = g["_out_min"].transform("sum")
     df["team_out_use"] = g["_out_use"].transform("sum")

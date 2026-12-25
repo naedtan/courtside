@@ -23,7 +23,7 @@ def metrics(y, p):
     return {"MSE": np.mean(e ** 2), "RMSE": np.sqrt(np.mean(e ** 2)), "MAE": np.mean(np.abs(e)), "bias": np.mean(-e)}
 
 
-def run(start="2026-11-09", end=None, weights=SLEEPER_DEFAULT, blend=None):
+def run(start="2026-11-09", end=None, weights=SLEEPER_DEFAULT):
     df = baselines(add_features(load_games(), weights))
     sp = load_sleeper_projections()
     sp["sleeper_fp"] = fantasy_points(sp, weights)
@@ -42,36 +42,26 @@ def run(start="2026-11-09", end=None, weights=SLEEPER_DEFAULT, blend=None):
     res = pd.concat(preds)
     ev = res[(res.played == 1) & (res.n_prev_season >= 3) & res.sleeper_fp.notna() & res.base_season_avg.notna()].copy()
 
-    first = ev[ev.date < ev.date.min() + (ev.date.max() - ev.date.min()) / 2]
-    if blend is None:
-        grid = np.linspace(0, 1, 11)
-        blend = grid[np.argmin([np.mean((first.fp - (b * first.fp_struct + (1 - b) * first.fp_direct)) ** 2) for b in grid])]
-    ev["fp_hat"] = blend * ev.fp_struct + (1 - blend) * ev.fp_direct
-
     cols = {"Season average": "base_season_avg", "Last 10 average": "base_l10",
             "Sleeper projection": "sleeper_fp", "New model: minutes x rate": "fp_struct",
-            "New model: direct": "fp_direct", f"New model: blend ({blend:.1f})": "fp_hat"}
-    second = ev[ev.date >= first.date.max()]
+            "New model: direct": "fp_direct", "New model: linear": "fp_linear", "New model": "fp_hat"}
     table = pd.DataFrame({k: metrics(ev.fp, ev[c]) for k, c in cols.items()}).T
-    table2 = pd.DataFrame({k: metrics(second.fp, second[c]) for k, c in cols.items()}).T
 
     mins = pd.DataFrame({
         "minutes MAE (model)": [np.mean(np.abs(ev["min"] - ev.min_hat))],
         "minutes MAE (Sleeper)": [np.mean(np.abs(ev["min"] - ev.sleeper_min))],
         "share of model MSE from minutes": [np.mean((ev.rate_hat * (ev["min"] - ev.min_hat)) ** 2) / np.mean((ev.fp - ev.fp_struct) ** 2)],
     })
-    return ev, table, table2, mins, blend
+    return ev, table, mins
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default="2026-11-09")
     args = ap.parse_args()
-    ev, t, t2, mins, blend = run(args.start)
+    ev, t, mins = run(args.start)
     pd.set_option("display.width", 160)
     print(f"Evaluated player-games: {len(ev)}  ({ev.date.min().date()} to {ev.date.max().date()})\n")
     print(t.round(2).to_string(), "\n")
-    print("Second half of window only (blend weight not tuned on these games):")
-    print(t2.round(2).to_string(), "\n")
     print(mins.round(3).T.to_string())
     ev.to_pickle("data/backtest_preds.pkl")

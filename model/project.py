@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from dataset import STAT_COLS, load_games, load_schedule
+from dataset import SLEEPER_COLS, STAT_COLS, load_games, load_schedule
 from features import add_features
 from model import Projector
 from scoring import EVENT_STATS, RATE_STATS, SLEEPER_DEFAULT, fantasy_points, from_sleeper_league
@@ -14,7 +14,6 @@ from scoring import EVENT_STATS, RATE_STATS, SLEEPER_DEFAULT, fantasy_points, fr
 OUT = Path(__file__).parent / "projections"
 POSITION_ORDER = {"PG": 0, "SG": 1, "SF": 2, "PF": 3, "C": 4}
 OUT_STATUSES = {"Out", "IR", "Sus", "Suspended", "NA", "COV"}
-BLEND = 0.3
 SCORED_STATS = RATE_STATS + EVENT_STATS
 SEASON = 2026
 
@@ -55,28 +54,30 @@ def slate_rows(date: str, season: int):
     sleeper_gp = df["sleeper_stats"].map(lambda s: s.get("gp", 0) if s else 0)
     df["played"] = ((~df["injury_status"].isin(OUT_STATUSES)) & (sleeper_gp > 0)).astype(int)
     df["min"] = df["played"] * 1.0
+    df["expected"] = df["played"]
+    projected = pd.DataFrame(list(df.pop("sleeper_stats")), index=df.index)
+    projected["min"] = projected.get("sp", 0) / 60
+    for c in SLEEPER_COLS:
+        stat = projected[c.removeprefix("sl_")] if c.removeprefix("sl_") in projected else 0.0
+        df[c] = pd.Series(stat, index=df.index).fillna(0.0).where(df["expected"] == 1)
     return df
 
 
 class SlateProjector:
     def __init__(self, first_date: str, weights: dict, season: int, games: pd.DataFrame | None = None):
         self.weights, self.season = weights, season
-        games = load_games((season - 1, season)) if games is None else games
+        games = load_games((season - 2, season - 1, season)) if games is None else games
         self.hist = games[games.date < pd.Timestamp(first_date)]
         feats = add_features(self.hist, weights)
-        self.model = Projector(blend=BLEND).fit(feats)
+        self.model = Projector().fit(feats)
         self.last_rates = feats.sort_values("date").groupby("player_id").tail(1).set_index("player_id")
 
     def frame(self, date: str) -> pd.DataFrame:
         today = slate_rows(date, self.season)
-        sleeper = today.pop("sleeper_stats")
         feats = add_features(pd.concat([self.hist, today], ignore_index=True), self.weights)
         slate = feats[feats.date == pd.Timestamp(date)].copy()
         slate = pd.concat([slate, self.model.predict(slate)], axis=1)
-        sl = pd.DataFrame(list(sleeper), index=today.index).fillna(0.0)
-        sl_cols = {f"sl_{k}": (sl[k] if k in sl else 0.0) for k in SCORED_STATS}
-        slate = slate.merge(pd.DataFrame({"player_id": today.player_id, "sleeper_fp": fantasy_points(sl, self.weights).values,
-                                          "sleeper_min": sl.get("sp", 0) / 60, **sl_cols}), on="player_id", how="left")
+        slate["sleeper_fp"], slate["sleeper_min"] = slate["sl_fp"], slate["sl_min"]
         slate["out"] = slate.played == 0
         listed = slate.injury_status.notna() | (slate.min_ewm15.fillna(0) >= 12)
         slate = slate[(slate.n_prev_season >= 1) & (~slate.out | listed)].copy()
