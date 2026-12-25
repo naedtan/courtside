@@ -10,12 +10,13 @@ from features import game_outlook
 from scoring import RATE_STATS
 
 SLEEPER_FEATS = ["sl_min", "sl_fp", "sl_fpm", "sl_min_diff", "sl_min_x_rate", "sl_team_min", "sl_miss_fp", "sl_miss_min"]
+ROLE_FEATS = ["pos_out_min", "pos_sl_min", "sl_rank", "n_expected", "start_rank", "min_similar", "n_similar"]
 
 MIN_FEATS = [
     "min_ewm2", "min_ewm5", "min_ewm15", "min_last", "min_season", "exp_min", "min_share_proj",
     "start_ewm", "start_last", "played_last", "dnp_rate_10", "n_prev", "n_prev_season",
     "days_rest", "b2b", "home", "team_out_min", "team_out_starters", "team_exp_min",
-    "exp_margin", "blowout", "usage_rate", "r_fp", *SLEEPER_FEATS,
+    "exp_margin", "blowout", "usage_rate", "r_fp", *SLEEPER_FEATS, *ROLE_FEATS,
 ]
 RATE_FEATS = [
     "r_fp", "fpm_ewm10", "r_pts", "r_reb", "r_ast", "r_stl", "r_blk", "r_to", "r_tpm", "usage_rate",

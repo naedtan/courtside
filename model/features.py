@@ -8,6 +8,10 @@ PRIOR_MIN = 250.0
 RATE_HALFLIFE = 12
 EVENT_PRIOR_GAMES = 10
 HOME_EDGE = 2.5
+POSITION_GROUP = {"PG": "guard", "SG": "guard", "G": "guard", "SF": "wing", "F": "wing", "PF": "wing", "C": "center"}
+MIN_SIMILAR_GAMES = 3
+LINEUP_MISMATCH_SCALE = 20.0
+LINEUP_DECAY = 0.97
 
 
 def _ewm_prev(s: pd.Series, halflife, by):
@@ -96,6 +100,46 @@ def _sleeper_context(df, weights):
     return df
 
 
+def _similar_lineup_minutes(df):
+    out = pd.DataFrame({"min_similar": np.nan, "n_similar": 0.0}, index=df.index)
+    for _, g in df.sort_values("date").groupby(["season", "team"]):
+        order = g["game_id"].unique()
+
+        def by_game(col):
+            return g.pivot(index="game_id", columns="player_id", values=col).reindex(order)
+
+        minutes = by_game("min").where(by_game("played") == 1).to_numpy()
+        played = by_game("played").fillna(0).to_numpy()
+        expected = by_game("expected").fillna(0).to_numpy()
+        usual = by_game("min_ewm15").ffill().fillna(0).to_numpy()
+        players = by_game("min").columns
+        similar, weight = np.full(minutes.shape, np.nan), np.zeros(minutes.shape)
+        for i in range(MIN_SIMILAR_GAMES, len(order)):
+            mismatch = np.abs(played[:i] - expected[i]) * usual[i]
+            teammates = mismatch.sum(axis=1, keepdims=True) - mismatch
+            age = np.arange(i - 1, -1, -1)[:, None]
+            w = np.exp(-teammates / LINEUP_MISMATCH_SCALE) * LINEUP_DECAY ** age * ~np.isnan(minutes[:i])
+            weight[i] = w.sum(axis=0)
+            with np.errstate(invalid="ignore"):
+                similar[i] = (w * np.nan_to_num(minutes[:i])).sum(axis=0) / weight[i]
+        rows, cols = pd.Index(order).get_indexer(g["game_id"]), players.get_indexer(g["player_id"])
+        out.loc[g.index, "min_similar"] = similar[rows, cols]
+        out.loc[g.index, "n_similar"] = weight[rows, cols]
+    return out
+
+
+def _depth_context(df):
+    game = [df["game_id"], df["team"]]
+    position = df["pos"].map(POSITION_GROUP).fillna("wing")
+    df["pos_out_min"] = df.groupby([*game, position])["_out_min"].transform("sum")
+    df["pos_sl_min"] = df.groupby([*game, position])["sl_min"].transform("sum")
+    df["sl_rank"] = df.groupby(game)["sl_min"].rank(ascending=False)
+    df["n_expected"] = df.groupby(game)["expected"].transform("sum")
+    likely_starter = df["start_ewm"].fillna(0).where(df["expected"] == 1, -1) * 100 + df["sl_min"].fillna(0)
+    df["start_rank"] = likely_starter.groupby(game).rank(ascending=False)
+    return df
+
+
 def _team_context(df):
     df["exp_min"] = df["min_ewm5"].fillna(0) * (df["played_last"] > 0) + df["min_ewm15"].fillna(0) * (df["played_last"] == 0)
     rot = (df["min_ewm15"].fillna(0) >= 12) & (df["dnp_rate_10"].fillna(1) < 0.7)
@@ -108,6 +152,8 @@ def _team_context(df):
     df["team_out_use"] = g["_out_use"].transform("sum")
     df["team_out_starters"] = g["_out_start"].transform("sum")
     df["team_exp_min"] = g["_on_min"].transform("sum")
+    df = _depth_context(df)
+    df = df.join(_similar_lineup_minutes(df))
     df["min_share_proj"] = df["exp_min"] / df["team_exp_min"].replace(0, np.nan) * 240
 
     tg = (df[df.played == 1].groupby(["game_id", "date", "team", "opp"], as_index=False)

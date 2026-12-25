@@ -65,3 +65,22 @@ def test_slate_rows_use_sleeper_projection_when_player_is_expected(monkeypatch):
     assert rows.expected.tolist() == [1, 0, 0]
     assert rows.sl_min["a"] == pytest.approx(30) and rows.sl_pts["a"] == 20 and rows.sl_reb["a"] == 0
     assert rows.sl_min[["b", "c"]].isna().all()
+
+
+def test_similar_lineup_minutes_follow_games_with_the_same_teammate_out():
+    games = season_of_games(8)
+    without_star = games.game_id.isin(["g1", "g3", "g5", "g7"])
+    star = (games.player_id == "BOS0") & without_star
+    games.loc[star, ["played", "expected", "min"]] = 0
+    games.loc[star, "sl_min"] = np.nan
+    games.loc[(games.player_id == "BOS1") & without_star, "min"] = 40.0
+    bench = add_features(games).query("player_id == 'BOS1'").set_index("game_id").min_similar
+    assert bench["g7"] > 36 and bench["g6"] < 34
+
+
+def test_similar_lineup_minutes_ignore_the_game_being_projected():
+    games = season_of_games()
+    changed = games.copy()
+    changed.loc[games.game_id == "g5", "min"] = 5.0
+    before, after = (add_features(g).query("game_id == 'g5'").min_similar for g in (games, changed))
+    assert before.tolist() == after.tolist()

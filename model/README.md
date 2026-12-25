@@ -11,7 +11,7 @@ projected minutes and stats. Everything uses only information available before t
 | Download box scores, schedules and Sleeper projections (public Sleeper API) | `fetch.py` |
 | Scoring weights (Sleeper default, or pull any Sleeper league's settings) | `scoring.py` |
 | Tidy player-game table, DNPs included | `dataset.py` |
-| Pre-game features: Sleeper's projection and its recent misses, minute trends, starter rate, shrunk per-minute rates, teammates out, opponent defense, pace, expected margin | `features.py` |
+| Pre-game features: Sleeper's projection and its recent misses, minute trends, starter rate, shrunk per-minute rates, teammates out, minutes when the same teammates were out, depth at the position, opponent defense, pace, expected margin | `features.py` |
 | Minutes, per-minute and direct LightGBM models, plus the ridge | `model.py` |
 | Weekly walk-forward backtest vs season avg, L10 avg and Sleeper's projections | `backtest.py` |
 | Project a slate with the current injury report, then score it | `project.py` |
@@ -29,7 +29,7 @@ Accuracy (RMSE, 47,705 player-games, Dec 2024 to Dec 2026, refit every two weeks
 
 | | RMSE | MAE |
 |---|---|---|
-| This model | 6.40 | 5.02 |
+| This model | 6.40 | 5.01 |
 | Sleeper | 6.57 | 5.17 |
 | Season average | 6.95 | 5.40 |
 
